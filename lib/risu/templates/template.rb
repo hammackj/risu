@@ -36,7 +36,8 @@ module Risu
 				{
 					:name => "template",
 					:author => "hammackj",
-					:version => "0.0.3",
+					:version => "0.0.4",
+					:renderer => "PDF",
 					:description => "template"
 				}
 			end
