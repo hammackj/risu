@@ -33,3 +33,6 @@ require 'risu/base/template_base'
 require 'risu/base/template_manager'
 require 'risu/base/templater'
 require 'risu/base/template_helper'
+
+require 'risu/base/post_process_base'
+require 'risu/base/post_process_manager'
