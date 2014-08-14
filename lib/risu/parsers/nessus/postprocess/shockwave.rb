@@ -21,8 +21,8 @@
 # LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA,
 # OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 # LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
-#OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
-#OF THE POSSIBILITY OF SUCH DAMAGE.
+# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+# OF THE POSSIBILITY OF SUCH DAMAGE.
 
 module Risu
 	module Parsers
@@ -36,8 +36,8 @@ module Risu
 						{
 							:description => "Shockwave Player Patch Rollup",
 							:plugin_id => -99991,
-							:plugin_name => "Upgrade to the latest Shockwave Player",
-							:item_name => "Upgrade to the latest Shockwave Player",
+							:plugin_name => "Update to the latest Shockwave Player",
+							:item_name => "Update to the latest Shockwave Player",
 							:plugin_ids => [
 								72435,
 								72983,
