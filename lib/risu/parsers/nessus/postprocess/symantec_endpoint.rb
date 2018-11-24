@@ -41,6 +41,7 @@ module Risu
 								71994,
 								72542,
 								85256,
+104459, #Symantec Endpoint Protection Client 12.1.x < 12.1 RU6 MP9 / 14.0.x < 14.0 RU1 Multiple Vulnerabilities (SYM17-011)
 
 							]
 						}
