@@ -34,11 +34,12 @@ module Risu
 							:plugin_name => "Missing the latest VMware vSphere Client Patches",
 							:item_name => "Update to the latest VMware vSphere Client",
 							:plugin_ids => [
-                64559,
-                73595,
-                51057,
+                				64559,
+                				73595,
+                				51057,
 								76355,
 								87675,
+								95657, #VMware vSphere Client XXE Injection Information Disclosure (VMSA-2016-0022)
 
 							]
 						}
