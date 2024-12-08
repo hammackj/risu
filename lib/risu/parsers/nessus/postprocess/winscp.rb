@@ -40,6 +40,7 @@ module Risu
 								72388, #WinSCP < 5.1.6 RSA Signature Blob Integer Overflow
 								72389, #WinSCP < 5.1.7 Multiple Vulnerabilities
 								177397, #CRITICAL, WinSCP < 5.17.10 RCE
+								205312, #MEDIUM, WinSCP < 6.3.3 Key Recovery Attack Vulnerability
 
 
 							]
