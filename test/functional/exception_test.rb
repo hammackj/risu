@@ -32,7 +32,7 @@ class ExceptionTest < ActiveSupport::TestCase
 		end
 	end
 
-	test "InvalidDocument should be a subclass of RuntimeError" do
-		assert Risu::Exceptions::InvalidDocument.ancestors.include?(RuntimeError), "GOT #{Risu::Exceptions::InvalidDocument.ancestors}"
+	test "InvalidDocument should be a subclass of StandardError" do
+		assert Risu::Exceptions::InvalidDocument.ancestors.include?(StandardError), "GOT #{Risu::Exceptions::InvalidDocument.ancestors}"
 	end
 end
