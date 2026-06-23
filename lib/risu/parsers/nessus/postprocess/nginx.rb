@@ -35,6 +35,7 @@ module Risu
 							:item_name => "Update to the latest Nginx",
 							:plugin_ids => [
 134220, #MEDIUM, nginx < 1.17.7 Information Disclosure
+304671, #MEDIUM, nginx 1.3.0 < 1.28.2 / 1.29.x < 1.29.5 SSL Upstream Injection
 							]
 						}
 					end
@@ -43,5 +44,3 @@ module Risu
 		end
 	end
 end
-
-

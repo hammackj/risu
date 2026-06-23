@@ -42,7 +42,6 @@ module Risu
 								44094, #HIGH, Shockwave Player < 11.5.6.606 Multiple Vulnerabilities (APSB10-03)
 								39564, #HIGH, Shockwave Player Crafted Director File Handling Remote Code Execution (APSB09-08)
 								40421, #HIGH, Shockwave Player < 11.5.0.601 Multiple Vulnerabilities (APSB09-11)
-								44094, #HIGH, Shockwave Player < 11.5.6.606 Multiple Vulnerabilities (APSB10-03)
 								46329, #HIGH, Shockwave Player < 11.5.7.609 Multiple Vulnerabilities (APSB10-12)
 								48436, #HIGH, Shockwave Player < 11.5.8.612
 								50387, #HIGH, Shockwave Player < 11.5.9.615

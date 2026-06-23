@@ -100,22 +100,59 @@ class NewTemplatesTest < ActiveSupport::TestCase
 		assert File.size(out) > 0, "unsupported_os produced empty output"
 	end
 
-	test "unsupported_software should render" do
+	test "unsupported_software should render when findings exist" do
+		host = Host.create!(:name => "eol-host", :ip => "10.0.0.2")
+		plugin = Plugin.create!(:plugin_name => "Some EOL Product Unsupported Version Detection",
+			:family_name => "General", :risk_factor => "Critical", :unsupported_by_vendor => true)
+		Item.create!(:host_id => host.id, :plugin_id => plugin.id, :severity => 4)
+
 		out = render_template("unsupported_software")
 		assert File.exist?(out), "unsupported_software did not produce output"
 		assert File.size(out) > 0, "unsupported_software produced empty output"
 	end
 
-	test "insecure_windows_service_permissions should render" do
+	test "unsupported_software should skip output when there are no findings" do
+		out = render_template("unsupported_software")
+		assert !File.exist?(out), "unsupported_software should not produce output with no findings"
+	end
+
+	test "insecure_windows_service_permissions should render when findings exist" do
+		host = Host.create!(:name => "svc-host", :ip => "10.0.0.3")
+		Plugin.create!(:id => Risu::Templates::InsecureWindowsServicePermissions::PLUGIN_ID,
+			:plugin_name => "Insecure Windows Service Permissions", :family_name => "Windows")
+		Item.create!(:host_id => host.id,
+			:plugin_id => Risu::Templates::InsecureWindowsServicePermissions::PLUGIN_ID,
+			:severity => 3, :plugin_output => "C:\\svc.exe writable by Users")
+
 		out = render_template("insecure_windows_service_permissions")
 		assert File.exist?(out), "insecure_windows_service_permissions did not produce output"
 		assert File.size(out) > 0, "insecure_windows_service_permissions produced empty output"
 	end
 
-	test "winverifytrust should render" do
+	test "insecure_windows_service_permissions should skip output when there are no findings" do
+		out = render_template("insecure_windows_service_permissions")
+		assert !File.exist?(out), "insecure_windows_service_permissions should not produce output with no findings"
+	end
+
+	test "winverifytrust should render when findings exist" do
+		host = Host.create!(:name => "wvt-host", :ip => "10.0.0.1")
+		Plugin.create!(:id => Risu::Templates::WinVerifyTrust::PLUGIN_ID,
+			:plugin_name => "WinVerifyTrust Signature Validation", :family_name => "Windows")
+		Item.create!(:host_id => host.id,
+			:plugin_id => Risu::Templates::WinVerifyTrust::PLUGIN_ID, :severity => 2)
+
 		out = render_template("winverifytrust")
 		assert File.exist?(out), "winverifytrust did not produce output"
 		assert File.size(out) > 0, "winverifytrust produced empty output"
+	end
+
+	test "winverifytrust should skip output when there are no findings" do
+		# No plugin 166555 items in the fixtures, so the report must bail without
+		# producing an empty "no data" file.
+		Item.where(:plugin_id => Risu::Templates::WinVerifyTrust::PLUGIN_ID).delete_all
+
+		out = render_template("winverifytrust")
+		assert !File.exist?(out), "winverifytrust should not produce output with no findings"
 	end
 
 	test "default_credentials should render" do
@@ -124,10 +161,24 @@ class NewTemplatesTest < ActiveSupport::TestCase
 		assert File.size(out) > 0, "default_credentials produced empty output"
 	end
 
-	test "actively_exploited should render" do
+	test "actively_exploited should render when findings exist" do
+		host = Host.create!(:name => "ae-host", :ip => "10.0.0.4")
+		plugin = Plugin.create!(:plugin_name => "Actively Exploited Vuln", :family_name => "Misc",
+			:risk_factor => "Critical", :cvss_base_score => "9.8", :exploited_by_malware => true)
+		Item.create!(:host_id => host.id, :plugin_id => plugin.id, :severity => 4)
+
 		out = render_template("actively_exploited")
 		assert File.exist?(out), "actively_exploited did not produce output"
 		assert File.size(out) > 0, "actively_exploited produced empty output"
+	end
+
+	test "actively_exploited should skip output when there are no findings" do
+		# The fixtures include an exploited-by-malware plugin; clear that flag so
+		# the report has nothing to render and must bail.
+		Plugin.where(:exploited_by_malware => true).update_all(:exploited_by_malware => false)
+
+		out = render_template("actively_exploited")
+		assert !File.exist?(out), "actively_exploited should not produce output with no findings"
 	end
 
 	test "in_the_news should render" do

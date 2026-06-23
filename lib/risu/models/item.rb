@@ -35,14 +35,19 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def risks
-					where(:severity => [0,1,2,3,4]).where(:rollup_finding => false)
+					where(:severity => [0,1,2,3,4])
 				end
 
 				# Queries for all the critical risks in the database
 				#
+				# Includes consolidated rollup findings (their constituent items are
+				# downgraded to severity -1, so counting by severity does not double
+				# count). This keeps severity totals consistent with the unique
+				# (per-plugin) counts and the by-severity graph.
+				#
 				# @return [ActiveRecord::Relation] with the query results
 				def critical_risks
-					where(:severity => 4).where(:rollup_finding => false)
+					where(:severity => 4)
 				end
 
 				# Queries for all the real critical risks in the database
@@ -56,7 +61,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def high_risks
-					where(:severity => 3).where(:rollup_finding => false)
+					where(:severity => 3)
 				end
 
 				# Queries for all the real  high risks in the database
@@ -70,7 +75,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def medium_risks
-					where(:severity => 2).where(:rollup_finding => false)
+					where(:severity => 2)
 				end
 
 				def raw_medium_risks
@@ -81,7 +86,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def low_risks
-					where(:severity => 1).where(:rollup_finding => false)
+					where(:severity => 1)
 				end
 
 				def raw_low_risks
@@ -92,7 +97,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def info_risks
-					where(:severity => 0).where(:rollup_finding => false)
+					where(:severity => 0)
 				end
 
 				def raw_info_risks
@@ -219,7 +224,7 @@ module Risu
 				# @return [ActiveRecord::Relation] with the query results
 				def critical_risks_by_host(limit=10)
 					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 4).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 4).where(:rollup_finding => false).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
+					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 4).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
 				end
 
 				# Queries for all the High risks by host
@@ -230,7 +235,7 @@ module Risu
 				def high_risks_by_host(limit=10)
 					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 3).group(:host_id).order("count_all DESC").limit(limit)
 
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 3).where(:rollup_finding => false).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
+					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 3).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
 				end
 
 				# Queries for all the Medium risks by host
@@ -240,7 +245,7 @@ module Risu
 				# @return [ActiveRecord::Relation] with the query results
 				def medium_risks_by_host(limit=10)
 					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 2).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 2).where(:rollup_finding => false).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
+					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 2).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
 				end
 
 				# Queries for all the Low risks by host
@@ -250,7 +255,7 @@ module Risu
 				# @return [ActiveRecord::Relation] with the query results
 				def low_risks_by_host(limit=10)
 					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 1).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 1).where(:rollup_finding => false).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
+					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 1).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
 				end
 
 				# Queries for all the hosts with the Microsoft patch summary plugin (38153)
@@ -404,11 +409,9 @@ module Risu
 
 					exploitable = Item.joins("INNER JOIN plugins ON plugins.id = items.plugin_id")
 						.where("plugins.exploit_available = ?", true)
-						.where("items.severity > 0")
-						.where(:rollup_finding => false).count
+						.where("items.severity > 0").count
 
-					not_exploitable = Item.where("severity > 0")
-						.where(:rollup_finding => false).count - exploitable
+					not_exploitable = Item.where("severity > 0").count - exploitable
 
 					g.data("Exploitable (#{exploitable})", exploitable) if exploitable > 0
 					g.data("Not Exploitable (#{not_exploitable})", not_exploitable) if not_exploitable > 0
@@ -474,7 +477,6 @@ module Risu
 					}
 
 					host_counts = Item.where("severity > 0")
-						.where(:rollup_finding => false)
 						.group(:host_id)
 						.order("count_all DESC")
 						.limit(limit)

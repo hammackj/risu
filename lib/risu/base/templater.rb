@@ -45,6 +45,13 @@ module Risu
 					t = template_manager.find_template_by_name(template)
 					t = t.class.new
 
+					# Skip generating an output file entirely when the template
+					# reports it has no data worth rendering.
+					if t.respond_to?(:report_data?) && !t.report_data?
+						puts "[*] Skipping '#{template}' report: no matching data found."
+						return
+					end
+
 					if t.template_info[:renderer] == "CSV"
 						Risu::Renderers::CSVRenderer.generate(@output_file) do |output|
 							t = template_manager.find_template_by_name(template)
