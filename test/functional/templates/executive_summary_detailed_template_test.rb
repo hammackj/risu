@@ -35,7 +35,7 @@ class ExecutiveSummaryDetailedTemplateTest < ActiveSupport::TestCase
 		@report.company = "None"
 		@report.classification = "None"
 
-		@templater = Risu::Base::Templater.new("executive_summary_detailed", Report, @file_name, @template_manager)
+		@templater = Risu::Base::Templater.new("exec_summary_detailed", Report, @file_name, @template_manager)
 		@templater.generate
 	end
 

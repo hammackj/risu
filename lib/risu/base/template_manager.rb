@@ -37,8 +37,15 @@ module Risu
 				base_dir = __FILE__.gsub("risu/base/template_manager.rb", "")
 
 				load_templates(base_dir + path)
-				load_templates(Dir.pwd, false)
-				load_templates(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+
+				# Skip the working directory and the user's personal templates dir
+				# while testing so the suite stays hermetic and portable - it should
+				# exercise only the templates shipped in the repo, not whatever a
+				# developer happens to have in ./ or ~/.risu/templates.
+				unless ENV["RISU_TEST_ENV"]
+					load_templates(Dir.pwd, false)
+					load_templates(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+				end
 			end
 
 			# Loads templates from a specific path

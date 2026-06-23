@@ -71,6 +71,13 @@ module Risu
 					end
 				rescue => e
 					STDERR.puts "Templater Error: #{e.message} \n #{e.backtrace.join("\n\t")}\n"
+
+					# Re-raise while testing so template errors surface as test
+					# failures. In the real CLI we log and continue so a single bad
+					# template doesn't abort the whole report run. (Restores the
+					# original `raise unless Rails.env.production?` behavior that was
+					# lost when Rails was removed.)
+					raise if ENV["RISU_TEST_ENV"]
 				end
 			end
 		end

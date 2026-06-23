@@ -35,7 +35,7 @@ class SslMediumStrCipherSupportTemplateTest < ActiveSupport::TestCase
 		@report.company = "None"
 		@report.classification = "None"
 
-		@templater = Risu::Base::Templater.new("ssl_medium_str_cipher_support", Report, @file_name, @template_manager)
+		@templater = Risu::Base::Templater.new("ssl_medium_str_cipher_supported", Report, @file_name, @template_manager)
 		@templater.generate
 	end
 
