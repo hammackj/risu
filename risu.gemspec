@@ -60,6 +60,7 @@ Gem::Specification.new do |s|
 	s.add_runtime_dependency 'irb'
 	s.add_runtime_dependency 'csv'
 
+	s.add_development_dependency 'rake', '~> 13.0'
 	s.add_development_dependency 'simplecov', '~> 0.15', '>= 0.15'
 	s.add_development_dependency 'yard', '~> 0.9', '>= 0.9.20'
 	s.add_development_dependency 'minitest', '~> 5.0', '>= 5.9'

@@ -56,8 +56,11 @@ class TemplateRenderTest < ActiveSupport::TestCase
 		end
 	end
 
-	# Templates that call exit or require specific data not in fixtures
-	SKIP_RENDER_TEMPLATES = ["plugin_summary"].freeze
+	# Templates that call exit or require specific data not in fixtures, plus the
+	# intentionally-broken fixtures defined by other tests (bad_template,
+	# nil_renderer_template), which exist solely to verify error handling and
+	# must not be swept up by the "render every template" checks.
+	SKIP_RENDER_TEMPLATES = ["plugin_summary", "bad_template", "nil_renderer_template"].freeze
 
 	test "each template should not crash the Templater" do
 		Risu::Base::TemplateBase.possible_templates.each do |klass|
@@ -71,7 +74,9 @@ class TemplateRenderTest < ActiveSupport::TestCase
 
 			templater = Risu::Base::Templater.new(template_name, nil, output_file, @template_manager)
 
-			# Templater.generate has its own rescue, so this should never raise
+			# Every shipped template should render cleanly against the fixtures.
+			# (Under RISU_TEST_ENV the Templater re-raises template errors instead
+			# of swallowing them, so a broken template fails here loudly.)
 			assert_nothing_raised do
 				templater.generate
 			end
