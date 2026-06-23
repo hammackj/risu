@@ -47,8 +47,6 @@ module Risu
 								44075, #LOW, OpenSSH < 4.0 known_hosts Plaintext Host Information Disclosure
 								53841, #LOW, Portable OpenSSH ssh-keysign ssh-rand-helper Utility File Descriptor Leak Local Information Disclosure
 								44080, #LOW, OpenSSH X11UseLocalhost X11 Forwarding Port Hijacking
-								44077, #HIGH, OpenSSH < 4.5 Multiple Vulnerabilities
-								44078, #HIGH, OpenSSH < 4.7 Trusted X11 Cookie Connection Policy Bypass
 								85382, #HIGH, OpenSSH < 7.0 Multiple Vulnerabilities
 								86122, #HIGH, OpenSSH MaxAuthTries Bypass
 								10883, #CRITICAL, OpenSSH < 3.1 Channel Code Off by One Remote Privilege Escalation
@@ -75,7 +73,7 @@ module Risu
 85690, #LOW, OpenSSH 7.x < 7.1 PermitRootLogin Security Bypass
 234554, #LOW, OpenSSH < 10.0 DisableForwarding
 269984, #LOW, OpenSSH < 10.1 / 10.1p1 Multiple Vulnerabilities
-
+306743, #HIGH, OpenSSH < 10.3 Multiple Vulnerabilities
 							]
 						}
 					end

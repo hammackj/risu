@@ -86,11 +86,10 @@ module Risu
 
 						puts @database.inspect if @options[:debug]
 
-						#If no values were entered put a default value in
-						@report.each do |k, v|
-							if v.nil?
-								@report[k] = "No #{k}"
-							end
+						#If no values were entered, leave the field blank rather than
+						#injecting a "No <field>" placeholder that would render in reports.
+						@report.each_key do |k|
+							@report[k] = "" if @report[k].nil?
 						end
 					rescue => e
 						puts "[!] Error loading configuration! - #{e.message}"
