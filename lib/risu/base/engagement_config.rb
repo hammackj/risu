@@ -281,14 +281,12 @@ module Risu
 
 			# @return [Date] Pen test start date
 			def pen_test_start_date
-				d = pen_test["start_date"]
-				d.is_a?(Date) ? d : (d ? Date.parse(d.to_s) : Date.today)
+				parse_config_date(pen_test["start_date"])
 			end
 
 			# @return [Date] Pen test end date
 			def pen_test_end_date
-				d = pen_test["end_date"]
-				d.is_a?(Date) ? d : (d ? Date.parse(d.to_s) : Date.today)
+				parse_config_date(pen_test["end_date"])
 			end
 
 			# @return [String] Executive summary narrative for the pen test
@@ -547,6 +545,23 @@ module Risu
 			end
 
 			private
+
+			# Coerces a config value into a Date, tolerating nil, blank, and
+			# unparseable strings by falling back to today's date.
+			#
+			# @param value [Date, String, nil] Raw value from the engagement config
+			# @return [Date] Parsed date, or Date.today when absent/blank/invalid
+			def parse_config_date(value)
+				return value if value.is_a?(Date)
+				str = value.to_s.strip
+				return Date.today if str.empty?
+
+				begin
+					Date.parse(str)
+				rescue ArgumentError
+					Date.today
+				end
+			end
 
 			# Converts a numeric severity to a label string
 			#
