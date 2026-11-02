@@ -74,6 +74,12 @@ module Risu
 234554, #LOW, OpenSSH < 10.0 DisableForwarding
 269984, #LOW, OpenSSH < 10.1 / 10.1p1 Multiple Vulnerabilities
 306743, #HIGH, OpenSSH < 10.3 Multiple Vulnerabilities
+326244, #CRITICAL, OpenSSH < 10.4 Multiple Vulnerabilities
+335161, #MEDIUM, OpenSSH < 10.5 Multiple Vulnerabilities
+364698, #HIGH, OpenSSH < 10.6 Multiple Vulnerabilities
+44081, #HIGH, OpenSSH < 5.7 Multiple Vulnerabilities
+73079, #HIGH, OpenSSH < 6.6 Multiple Vulnerabilities
+67140, #MEDIUM, OpenSSH LoginGraceTime / MaxStartups DoS
 							]
 						}
 					end

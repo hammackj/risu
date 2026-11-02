@@ -149,6 +149,8 @@ module Risu
 161971, #MEDIUM, PHP 7.4.x < 7.4.30 Multiple Vulnerabilities
 166901, #CRITICAL, PHP 7.4.x < 7.4.33 Multiple Vulnerabilities
 165545, #HIGH, PHP 7.4.x < 7.4.32 Multiple Vulnerabilities
+152853, #MEDIUM, PHP < 7.3.28 Email Header Injection
+369483, #CRITICAL, PHP < 8.2.35 / 8.3.x < 8.3.36 / 8.4.x < 8.4.27 / 8.5.x < 8.5.12 Multiple Vulnerabilities
 							]
 						}
 					end
