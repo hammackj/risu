@@ -139,8 +139,9 @@ module Risu
 				text "Persistent unmitigated vulnerabilities are a significant concern because " \
 					"they indicate gaps in the patch management and remediation process. The longer " \
 					"a known vulnerability remains unpatched, the greater the window of opportunity " \
-					"for an attacker to exploit it. Findings are matched on IP address, MAC address, " \
-					"and plugin name to ensure accurate tracking across assessments."
+					"for an attacker to exploit it. Findings are matched by device (MAC address, or IP " \
+					"address for devices that report no MAC address) and by plugin, so a device whose IP " \
+					"address changed between assessments is still tracked."
 				text "\n"
 
 				if raw.empty?
