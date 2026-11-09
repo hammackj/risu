@@ -48,7 +48,8 @@ module Risu
 			#
 			# @param file Path to configuration file
 			def create_config(file=CONFIG_FILE)
-				File.open(file, 'w+') do |f|
+				# The config can hold database credentials, so restrict it to the owner
+				File.open(file, 'w+', 0600) do |f|
 					f.write("report:\n")
 					f.write("  author: \n")
 					f.write("  title: \n")
@@ -84,7 +85,11 @@ module Risu
 						@database = yaml["database"]
 						@report = yaml["report"]
 
-						puts @database.inspect if @options[:debug]
+						if @options[:debug]
+							# Never print credentials
+							redacted = @database.respond_to?(:merge) ? @database.merge("password" => "[REDACTED]") : @database
+							puts redacted.inspect
+						end
 
 						#If no values were entered, leave the field blank rather than
 						#injecting a "No <field>" placeholder that would render in reports.
