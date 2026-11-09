@@ -36,6 +36,7 @@ module Risu
 							:plugin_ids => [
 183968, #CRITICAL, NextGen Mirth Connect < 4.4.0 RCE (CVE-2023-37679) 
 183969, #CRITICAL, NextGen Mirth Connect < 4.4.1 RCE (CVE-2023-43208)
+348149, #HIGH, NextGen Mirth Connect < 4.7.2 Multiple Vulnerabilities (ICSMA-26-253-01)
 							]
 						}
 					end
