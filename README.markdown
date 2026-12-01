@@ -131,6 +131,9 @@ Several templates are included, but is recommend you build your own based on wha
 
 The templates are written in ruby using [prawn](http://prawn.majesticseacreature.com/), they are fairly easy to make. I will add any templates as requested. See the 'template' example for creating your own template.
 
+# Development
+Risu is developed and maintained by Jacob Hammack. Parts of the code, tests and documentation are written with the assistance of [Claude Code](https://claude.com/claude-code). All changes are reviewed and approved by the maintainer.
+
 # Contributing
 If you would like to contribute templates/bug fixes/etc to risu. The easiest way is to fork the project on [github](http://github.com/hammackj/risu) and make the changes in your fork and the submit a pull request to the project on the dev branch. Please include unit tests for anything non trivial.
 
