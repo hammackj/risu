@@ -87,7 +87,6 @@ module Risu
 								90625, #CRITICAL, Oracle Java SE Multiple Vulnerabilities (April 2016 CPU)
 								90828, #HIGH, Oracle Java SE Hotspot JSR 292 Method Handles RCE
 								92516, #HIGH, Oracle Java SE Multiple Vulnerabilities (July 2016 CPU)
-								92516, #HIGH, Oracle Java SE Multiple Vulnerabilities (July 2016 CPU)
 								99588, #MEDIUM, Oracle Java SE Multiple Vulnerabilities (April 2017 CPU)
 								94138, #HIGH, Oracle Java SE Multiple Vulnerabilities (October 2016 CPU)
 								96628, #MEDIUM, Oracle Java SE Multiple Vulnerabilities (January 2017 CPU) (SWEET32)
