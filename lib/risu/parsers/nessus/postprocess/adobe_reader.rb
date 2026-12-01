@@ -59,7 +59,6 @@ module Risu
 64786, #HIGH, Adobe Reader < 11.0.2 / 10.1.6 / 9.5.4 Multiple Vulnerabilities (APSB13-07)
 66410, #CRITICAL, Adobe Reader < 11.0.3 / 10.1.7 / 9.5.5 Multiple Vulnerabilities (APSB13-15)
 69846, #CRITICAL, Adobe Reader < 11.0.4 / 10.1.8 Multiple Vulnerabilities (APSB13-22)
-71947, #CRITICAL, Adobe Reader < 10.1.9 / 11.0.6 Multiple Vulnerabilities (APSB14-01)
 57043, #CRITICAL, Adobe Reader < 9.4.7 Multiple Memory Corruption Vulnerabilities (APSB11-30)
 57484, #CRITICAL, Adobe Reader < 10.1.2 / 9.5 Multiple Vulnerabilities (APSB12-01)
 24002, #HIGH, Adobe Reader < 6.0.6 / 7.0.9 Multiple Vulnerabilities

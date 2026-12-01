@@ -135,6 +135,18 @@ module Risu
 192042, #MEDIUM, Apache Tomcat 9.0.0.M1 < 9.0.86 multiple vulnerabilities
 194473, #MEDIUM, Apache Tomcat 9.0.0.M1 < 9.0.44 multiple vulnerabilities
 197830, #MEDIUM, Apache Tomcat 9.0.0.M1 < 9.0.46
+307003, #HIGH, Apache Tomcat 9.0.92 < 9.0.117 multiple vulnerabilities
+299402, #HIGH, Apache Tomcat 9.0.83 < 9.0.115
+271691, #HIGH, Apache Tomcat 9.0.0.M11 < 9.0.109 multiple vulnerabilities
+271694, #HIGH, Apache Tomcat 9.0.0.M1 < 9.0.110
+271806, #HIGH, Apache Tomcat 9.0.40 < 9.0.109 multiple vulnerabilities
+249235, #HIGH, Apache Tomcat 9.0.0.M1 < 9.0.108
+299401, #CRITICAL, Apache Tomcat 10.1.0.M1 < 10.1.50 multiple vulnerabilities
+314335, #CRITICAL, Apache Tomcat 10.1.0.M1 < 10.1.55 multiple vulnerabilities
+299397, #CRITICAL, Apache Tomcat 9.0.0.M1 < 9.0.113 multiple vulnerabilities
+314334, #CRITICAL, Apache Tomcat 9.0.0.M1 < 9.0.118 multiple vulnerabilities
+299410, #HIGH, Apache Tomcat 10.1.0.M7 < 10.1.52
+307013, #HIGH, Apache Tomcat 10.1.22 < 10.1.54 multiple vulnerabilities
 							]
 						}
 					end

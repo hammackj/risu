@@ -44,6 +44,27 @@ class ItemTest < ActiveSupport::TestCase
 		assert Item.high_risks.to_a.count == 1, "GOT #{Item.high_risks.count}"
 	end
 
+	test "critical_risks counts consolidated rollup findings, not their downgraded constituents" do
+		before = Item.critical_risks.count
+
+		host = Host.create!(:name => "rollup-crit-host", :ip => "10.9.9.9")
+		Plugin.create!(:id => -9200, :plugin_name => "Old Thing 1.0", :family_name => "Misc", :risk_factor => "Critical")
+		Plugin.create!(:id => -9201, :plugin_name => "Old Thing 2.0", :family_name => "Misc", :risk_factor => "Critical")
+		Item.create!(:host_id => host.id, :plugin_id => -9200, :severity => 4)
+		Item.create!(:host_id => host.id, :plugin_id => -9201, :severity => 4)
+
+		pp = Risu::Base::PostProcessBase.new
+		pp.info = { :plugin_id => -9202, :plugin_name => "Update Thing",
+			:item_name => "Update to the latest Thing", :plugin_ids => [-9200, -9201] }
+		pp.run
+
+		# Two critical constituents downgraded to -1, replaced by one rollup item:
+		# the consolidated finding must add exactly one to the critical count, not zero.
+		assert_equal before + 1, Item.critical_risks.count,
+			"rollup finding should be counted once, GOT #{Item.critical_risks.count}"
+		assert_equal 1, Item.where(:severity => 4, :rollup_finding => true).count
+	end
+
 	test "returns 1 for Item.medium_risks.count" do
 		assert Item.medium_risks.to_a.count == 1, "GOT #{Item.medium_risks.count}"
 	end

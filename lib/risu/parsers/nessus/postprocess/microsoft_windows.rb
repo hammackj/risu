@@ -947,7 +947,6 @@ module Risu
 								99314, #HIGH, Security Update for Microsoft Office Products (April 2017) (Petya)
 								100103, #HIGH, Security Update for Microsoft Office Products (May 2017)
 								100058, #HIGH, Windows 7 and Windows Server 2008 R2 May 2017 Security Updates
-								97833, #HIGH, MS17-010: Security Update for Microsoft Windows SMB Server (4013389) (ETERNALBLUE) (ETERNALCHAMPION) (ETERNALROMANCE) (ETERNALSYNERGY) (WannaCry) (EternalRocks) (Petya) (uncredentialed check)
 								100761, #CRITICAL, Windows 7 and Windows Server 2008 R2 June 2017 Security Updates
 								101367, #CRITICAL, Windows 7 and Windows Server 2008 R2 July 2017 Security Updates
 								100767, #HIGH, KB4023307: Security Update for the Windows Uniscribe Remote Code Execution Vulnerability for Microsoft Silverlight 5 (June 2017)
@@ -997,7 +996,6 @@ module Risu
 								101027, #HIGH, Microsoft Malware Protection Engine < 1.1.13903 RCE
 								95772, #MEDIUM, MS16-155: Security Update for .NET Framework (3205640)
 								96390, #MEDIUM, MS17-001: Security Update for Microsoft Edge (3214288)
-								79638, #CRITICAL, MS14-066: Vulnerability in Schannel Could Allow Remote Code Execution (2992611) (uncredentialed check)
 								35362, #CRITICAL, MS09-001: Microsoft Windows SMB Vulnerabilities Remote Code Execution (958687) (uncredentialed check)
 								100763, #CRITICAL, KB4022725: Windows 10 Version 1703 June 2017 Cumulative Update
 								103123, #HIGH, Security Updates for Microsoft Skype for Business and Microsoft Lync and Microsoft Live Meeting (September 2017)
@@ -1044,7 +1042,6 @@ module Risu
 104553, #HIGH, Windows 7 and Windows Server 2008 R2 November 2017 Security Updates
 105184, #HIGH, Windows 7 and Windows Server 2008 R2 December 2017 Security Updates
 106802, #HIGH, KB4074587: Windows 7 and Windows Server 2008 R2 February 2018 Security Update
-106804, #HIGH, Security Updates for Internet Explorer (February 2018)
 108290, #HIGH, KB4088878: Windows 7 and Windows Server 2008 R2 March 2018 Security Update (Meltdown)(Spectre)
 108295, #HIGH, Security Updates for Internet Explorer (March 2018)
 108757, #HIGH, KB4100480: Windows Kernel Elevation of Privilege Vulnerability
@@ -1130,9 +1127,6 @@ module Risu
 108297, #HIGH, Security Updates for Microsoft Office Compatibility Products (March 2018)
 105548, #HIGH, KB4056890: Windows 10 Version 1607 and Windows Server 2016 January 2018 Security Update (Meltdown)(Spectre)
 105180, #HIGH, KB4053579: Windows 10 Version 1607 and Windows Server 2016 December 2017 Security Update
-100760, #CRITICAL, KB4022715: Windows 10 Version 1607 and Windows Server 2016 June 2017 Cumulative Update
-101366, #CRITICAL, KB4025339: Windows 10 Version 1607 and Windows Server 2016 July 2017 Cumulative Update
-111685, #HIGH, KB4343887: Windows 10 Version 1607 and Windows Server 2016 August 2018 Security Update (Foreshadow)
 103132, #HIGH, Windows Server 2012 September 2017 Security Updates
 117421, #MEDIUM, Security Updates for Microsoft Excel Products (September 2018)
 117423, #HIGH, Security Updates for Internet Explorer (September 2018)

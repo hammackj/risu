@@ -45,6 +45,13 @@ module Risu
 					t = template_manager.find_template_by_name(template)
 					t = t.class.new
 
+					# Skip generating an output file entirely when the template
+					# reports it has no data worth rendering.
+					if t.respond_to?(:report_data?) && !t.report_data?
+						puts "[*] Skipping '#{template}' report: no matching data found."
+						return
+					end
+
 					if t.template_info[:renderer] == "CSV"
 						Risu::Renderers::CSVRenderer.generate(@output_file) do |output|
 							t = template_manager.find_template_by_name(template)
@@ -64,6 +71,13 @@ module Risu
 					end
 				rescue => e
 					STDERR.puts "Templater Error: #{e.message} \n #{e.backtrace.join("\n\t")}\n"
+
+					# Re-raise while testing so template errors surface as test
+					# failures. In the real CLI we log and continue so a single bad
+					# template doesn't abort the whole report run. (Restores the
+					# original `raise unless Rails.env.production?` behavior that was
+					# lost when Rails was removed.)
+					raise if ENV["RISU_TEST_ENV"]
 				end
 			end
 		end

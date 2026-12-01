@@ -35,6 +35,32 @@ module Risu
 				}
 			end
 
+			# Plugin IDs flagged as unsupported/end-of-life that have actual findings.
+			#
+			# Combines plugins flagged unsupported_by_vendor with those whose name
+			# indicates an unsupported / SEoL detection, then keeps only those with
+			# at least one non-informational finding.
+			#
+			# @return [Array<Integer>] matching plugin IDs
+			def active_plugins
+				unsupported_plugins = Plugin.where(:unsupported_by_vendor => true)
+				name_match = Plugin.where("plugin_name LIKE '%Unsupported%' OR plugin_name LIKE '%SEoL%'")
+
+				all_plugin_ids = (unsupported_plugins.pluck(:id) + name_match.pluck(:id)).uniq
+
+				all_plugin_ids.select do |pid|
+					Item.where(:plugin_id => pid).where("severity >= 0").count > 0
+				end
+			end
+
+			# Skip the report entirely when no unsupported software was detected, so
+			# no empty "no data" report file is produced.
+			#
+			# @return [Boolean] true if there is at least one finding to report
+			def report_data?
+				active_plugins.any?
+			end
+
 			def render output
 				text Report.classification.upcase, :align => :center
 				text "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
@@ -69,26 +95,7 @@ module Risu
 					"the organization's patch management and lifecycle planning."
 				text "\n"
 
-				# Find all plugins flagged as unsupported_by_vendor
-				unsupported_plugins = Plugin.where(:unsupported_by_vendor => true)
-
-				# Also find plugins with "Unsupported" or "SEoL" in the name that may not have the flag
-				name_match = Plugin.where("plugin_name LIKE '%Unsupported%' OR plugin_name LIKE '%SEoL%'")
-
-				# Merge and deduplicate
-				all_plugin_ids = (unsupported_plugins.pluck(:id) + name_match.pluck(:id)).uniq
-
-				# Filter to only plugins that have actual findings
-				active_plugins = all_plugin_ids.select do |pid|
-					Item.where(:plugin_id => pid).where("severity >= 0").count > 0
-				end
-
-				if active_plugins.empty?
-					heading1 "Results"
-					text "No unsupported or end-of-life software was detected on the network."
-					@output.number_pages "<page> of <total>", :at => [@output.bounds.right - 75, 0], :width => 150, :page_filter => :all
-					return
-				end
+				active_plugins = self.active_plugins
 
 				# Deduplicate: suppress generic OS detections when a more specific plugin covers the same host
 				plugin_host_map = {}

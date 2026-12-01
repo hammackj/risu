@@ -55,17 +55,23 @@ module Risu
 			#
 			# @return [Hash{String => Integer}] hash with "auth" and "unauth" counts
 			def authenticated_count
-				count = {}
-				count["auth"] = 0
-				count["unauth"] = 0
+				count = { "auth" => 0, "unauth" => 0 }
+
+				total_hosts = Host.count
+				hosts_with_prop = 0
 
 				HostProperty.where(:name => "Credentialed_Scan").each do |prop|
+					hosts_with_prop += 1
 					if prop.value == "true"
 						count["auth"] += 1
 					else
 						count["unauth"] += 1
 					end
 				end
+
+				# Hosts with no Credentialed_Scan property recorded are treated as
+				# unauthenticated so the totals always reconcile with Host.count.
+				count["unauth"] += (total_hosts - hosts_with_prop) if total_hosts > hosts_with_prop
 
 				return count
 			end

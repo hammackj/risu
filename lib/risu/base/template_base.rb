@@ -49,6 +49,17 @@ module Risu
 			def self.inherited(child)
 				possible_templates << child
 			end
+
+			# Indicates whether this template has data worth rendering.
+			#
+			# Templates that should be skipped entirely (no output file created)
+			# when there is nothing to report can override this to return false.
+			# By default every template is considered to have data.
+			#
+			# @return [Boolean] true if a report should be generated
+			def report_data?
+				true
+			end
 		end
 	end
 end

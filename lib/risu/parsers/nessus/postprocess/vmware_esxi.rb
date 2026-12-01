@@ -113,6 +113,9 @@ module Risu
 242168, #CRITICAL, VMware ESXi 7.x < 7.0 Update 3w / 8.x < 8.0 Update 2e / 8.0 Update 3 < 8.0 Update 3f (VMSA-2025-0013)
 237246, #MEDIUM, VMware ESXi 7.0 / 8.0 Multiple Vulenerabilities (VMSA-2025-0010)
 201125, #MEDIUM, VMware ESXi 7.0 / 8.0 Out-of-Bounds read (CVE-2024-37086)
+337682, #MEDIUM, VMware ESX 8.0 / 9.0 / 9.1 Out-of-Bounds Read (VMSA-2026-0006)
+337683, #LOW, VMware ESX 8.0 / 9.0 / 9.1 Insufficient Logging (VMSA-2026-0006)
+337685, #HIGH, VMware ESX 8.0 / 9.0 / 9.1 Out-of-Bounds Write (VMSA-2026-0006)
 							]
 						}
 					end

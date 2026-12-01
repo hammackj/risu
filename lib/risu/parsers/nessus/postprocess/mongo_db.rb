@@ -35,7 +35,7 @@ module Risu
 							:item_name => "Update to the latest MongoDB",
 							:plugin_ids => [
 122243, #HIGH, MongoDB 2.6.x < 2.6.9
-
+280124, #HIGH, MongoDB 3.6.x / 4.0.x / 4.2.x / 4.4.x < 4.4.30 / 5.0.x < 5.0.32 / 6.0.x < 6.0.27 / 7.0.x < 7.0.28 / 8.0.x < 8.0.17 / 8.2.x < 8.2.3 Uninitialized Heap Memory Leak (CVE-2025-14847)
 							]
 						}
 					end
