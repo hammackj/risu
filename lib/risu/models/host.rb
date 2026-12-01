@@ -153,7 +153,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_xp
-					where("os LIKE '%Windows XP%'")
+					where("os LIKE '%Windows XP%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows XP based Operating system
@@ -170,7 +170,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k3
-					where("os LIKE '%Windows Server 2003%'")
+					where("os LIKE '%Windows Server 2003%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2003 based Operating system
@@ -187,7 +187,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_vista
-					where("os LIKE '%Windows Vista%'")
+					where("os LIKE '%Windows Vista%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Vista based Operating system
@@ -204,7 +204,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k8
-					where("os LIKE '%Windows Server 2008%'")
+					where("os LIKE '%Windows Server 2008%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2008 based Operating system
@@ -221,7 +221,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k12
-					where("os LIKE '%Windows Server 2012%'")
+					where("os LIKE '%Windows Server 2012%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2012 based Operating system
@@ -255,7 +255,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_7
-					where("os LIKE '%Windows 7%'")
+					where("os LIKE '%Windows 7%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows 7 based Operating system

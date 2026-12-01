@@ -418,7 +418,7 @@ class EngagementConfigTest < ActiveSupport::TestCase
 			  prefix: "acme"
 			  filtered:
 			    - technical_findings
-			    - hipaa_executive_summary
+			    - custom_executive_summary
 			  unfiltered:
 			    - technical_findings
 			  csv:
@@ -445,14 +445,14 @@ class EngagementConfigTest < ActiveSupport::TestCase
 			  filtered:
 			    - template: technical_findings
 			      package: true
-			    - template: hipaa_executive_summary
+			    - template: custom_executive_summary
 			      package: true
 			    - template: host_inventory
 			      package: false
 			  unfiltered:
 			    - template: technical_findings
 			      package: false
-			    - template: hipaa_executive_summary
+			    - template: custom_executive_summary
 			      package: true
 			  csv_filtered:
 			    - template: host_findings_csv
@@ -478,11 +478,11 @@ class EngagementConfigTest < ActiveSupport::TestCase
 
 		assert_equal 2, config.package_filtered_templates.size
 		assert_equal "technical_findings", config.package_filtered_templates.first
-		assert_equal "hipaa_executive_summary", config.package_filtered_templates.last
+		assert_equal "custom_executive_summary", config.package_filtered_templates.last
 		assert_equal false, config.package_filtered_templates.include?("host_inventory")
 
 		assert_equal 1, config.package_unfiltered_templates.size
-		assert_equal "hipaa_executive_summary", config.package_unfiltered_templates.first
+		assert_equal "custom_executive_summary", config.package_unfiltered_templates.first
 
 		assert_equal 1, config.package_csv_filtered_reports.size
 		assert_equal "host_findings_csv", config.package_csv_filtered_reports.first["template"]

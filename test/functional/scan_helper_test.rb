@@ -55,11 +55,32 @@ class ScanHelperTest < ActiveSupport::TestCase
 	end
 
 	test "authenticated_count should use HostProperty not plugin 19506" do
-		# Verify by checking that the total matches HostProperty count
-		prop_count = HostProperty.where(:name => "Credentialed_Scan").count
+		# auth is derived from the Credentialed_Scan host property being "true"...
+		auth_props = HostProperty.where(:name => "Credentialed_Scan", :value => "true").count
 		result = authenticated_count
+		assert_equal auth_props, result["auth"], "auth count should match Credentialed_Scan=true properties"
+
+		# ...and hosts without the property are treated as unauthenticated, so the
+		# totals always reconcile with the host count.
 		total = result["auth"] + result["unauth"]
-		assert_equal prop_count, total, "Total should match HostProperty Credentialed_Scan count"
+		assert_equal Host.count, total, "Total should reconcile with Host.count"
+	end
+
+	test "authenticated_count splits auth/unauth and counts property-less hosts as unauth" do
+		host_count = Host.count
+		assert host_count >= 2, "fixture should provide at least two hosts"
+
+		hosts = Host.limit(2).to_a
+		HostProperty.create!(:host_id => hosts[0].id, :name => "Credentialed_Scan", :value => "true")
+		HostProperty.create!(:host_id => hosts[1].id, :name => "Credentialed_Scan", :value => "false")
+
+		result = authenticated_count
+
+		# One explicit auth, one explicit unauth, plus any remaining hosts with no
+		# property recorded fall into unauth.
+		assert_equal 1, result["auth"], "exactly one host reported Credentialed_Scan=true"
+		assert_equal host_count - 1, result["unauth"], "all other hosts should be unauthenticated"
+		assert_equal host_count, result["auth"] + result["unauth"], "Total should reconcile with Host.count"
 	end
 
 	test "scan_info_to_hash should parse plugin output" do

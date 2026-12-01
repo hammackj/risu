@@ -246,16 +246,18 @@ module Risu
 					create_plugin()
 				end
 
-				finding_severity = 0
-
 				Host.all.each do |host|
 					if !has_host_findings(host.id)
 						next
 					end
 
-					# Downgrade Nessus findings to -1, to replace with rollup
+					# Track severity per host so the rollup item reflects this host's
+					# findings only, rather than accumulating across earlier hosts.
+					finding_severity = 0
+
+					# Downgrade this host's Nessus findings to -1, to replace with rollup
 					@info[:plugin_ids].each do |plugin_id|
-						Item.where(:plugin_id => plugin_id).each do |item|
+						Item.where(:plugin_id => plugin_id, :host_id => host.id).each do |item|
 
 							severity = item.severity
 							item.real_severity = severity

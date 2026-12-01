@@ -45,13 +45,13 @@ Gem::Specification.new do |s|
 	#s.cert_chain  = ['certs/hammackj.pem']
 	#s.signing_key = File.expand_path("~/.ssh/gem-private_key.pem") if $0 =~ /gem\z/
 
-	s.add_runtime_dependency 'activerecord', '~> 7.2'
-	s.add_runtime_dependency 'activesupport', '~> 7.2'
+	s.add_runtime_dependency 'activerecord', '~> 8.1'
+	s.add_runtime_dependency 'activesupport', '~> 8.1'
 	s.add_runtime_dependency 'prawn', '~> 2.4'
 	s.add_runtime_dependency 'prawn-table', '~> 0.2', '>= 0.2.2'
 	s.add_runtime_dependency 'gruff', '~> 0.29'
 	s.add_runtime_dependency 'rmagick', '~> 5.5'
-	s.add_runtime_dependency 'sqlite3', '~> 1.7'
+	s.add_runtime_dependency 'sqlite3', '~> 2.10', '>= 2.10.2'
 	s.add_runtime_dependency 'nokogiri', '~> 1.16'
 	s.add_runtime_dependency 'concurrent-ruby', '~> 1.3'
 	s.add_runtime_dependency 'matrix', '~> 0.4'
@@ -60,6 +60,7 @@ Gem::Specification.new do |s|
 	s.add_runtime_dependency 'irb'
 	s.add_runtime_dependency 'csv'
 
+	s.add_development_dependency 'rake', '~> 13.0'
 	s.add_development_dependency 'simplecov', '~> 0.15', '>= 0.15'
 	s.add_development_dependency 'yard', '~> 0.9', '>= 0.9.20'
 	s.add_development_dependency 'minitest', '~> 5.0', '>= 5.9'
