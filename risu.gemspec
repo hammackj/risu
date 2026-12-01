@@ -42,8 +42,6 @@ Gem::Specification.new do |s|
 	s.require_paths = ["lib"]
 	s.extra_rdoc_files = ["README.markdown", "LICENSE", "docs/NEWS.markdown"]
 
-	#s.cert_chain  = ['certs/hammackj.pem']
-	#s.signing_key = File.expand_path("~/.ssh/gem-private_key.pem") if $0 =~ /gem\z/
 
 	s.add_runtime_dependency 'activerecord', '~> 8.1'
 	s.add_runtime_dependency 'activesupport', '~> 8.1'
