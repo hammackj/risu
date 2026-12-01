@@ -1,7 +1,6 @@
 # risu
 
 [![Gem Version](https://badge.fury.io/rb/risu.png)](http://badge.fury.io/rb/risu)
-[![Build Status](https://travis-ci.org/hammackj/risu.png?branch=master)](https://travis-ci.org/hammackj/risu)  
 [![Code Climate](https://codeclimate.com/github/hammackj/risu/badges/gpa.svg)](https://codeclimate.com/github/hammackj/risu)
 [![Inline docs](http://inch-ci.org/github/hammackj/risu.png)](http://inch-ci.org/github/hammackj/risu)
 
