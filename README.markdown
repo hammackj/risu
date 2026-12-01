@@ -34,11 +34,6 @@ Installation is really easy just gem install!
 
 	% gem install risu
 
-## Installation with gem signature verification
-
-	% gem cert --add <(curl -Ls https://raw.github.com/hammackj/risu/master/certs/hammackj.pem
-	% gem install risu -P MediumSecurity
-
 ### Runtime Requirements
 
 These are all available through [RubyGems](http://rubygems.org/). The should be installed automatically when you install risu, If not this command will install them all:
