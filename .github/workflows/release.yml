@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghostscript libmagickwand-dev
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Verify tag matches gem version
+        run: |
+          version=$(ruby -Ilib -e 'require "risu/version"; print Risu::VERSION')
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match Risu::VERSION v${version}" >&2
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Run tests (SQLite)
+        run: bundle exec rake test_sqlite
+
+      - name: Build gem and checksums
+        run: |
+          gem build risu.gemspec
+          sha256sum "risu-${VERSION}.gem" > "risu-${VERSION}.gem.sha256"
+          sha512sum "risu-${VERSION}.gem" > "risu-${VERSION}.gem.sha512"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "risu-${VERSION}.gem" "risu-${VERSION}.gem.sha256" "risu-${VERSION}.gem.sha512" \
+            --title "Risu ${VERSION}" \
+            --generate-notes

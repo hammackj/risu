@@ -49,4 +49,4 @@ rake release
 - Framework: minitest + test-unit with SimpleCov coverage
 - Tests in `test/unit/` (model tests) and `test/functional/` (integration tests including template rendering)
 - Test database setup handled by `test_helper.rb` using SQLite in-memory
-- PRs should target the `dev` branch and include unit tests for non-trivial changes
+- Trunk-based: branch from `master` (`feature/*`, `fix/*`, `chore/*`, `docs/*`), open PRs against `master`, and include unit tests for non-trivial changes. See CONTRIBUTING.md
