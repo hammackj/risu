@@ -37,8 +37,16 @@ module Risu
 				base_dir = __FILE__.gsub("risu/base/post_process_manager.rb", "")
 
 				load_postprocesses(base_dir + path)
-				load_postprocesses(Dir.pwd, false)
-				load_postprocesses(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+
+				# Skip the working directory and the user's personal dir while
+				# testing so the suite stays hermetic and portable. (These requires
+				# also pull in any template classes a developer keeps in
+				# ~/.risu/templates, which would otherwise leak into the global
+				# TemplateBase.possible_templates list and break template tests.)
+				unless ENV["RISU_TEST_ENV"]
+					load_postprocesses(Dir.pwd, false)
+					load_postprocesses(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+				end
 
 				sort
 			end

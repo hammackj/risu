@@ -37,30 +37,23 @@ module Risu
 				}
 			end
 
+			# Findings for this report, excluding informational-only/downgraded items.
+			#
+			# @return [ActiveRecord::Relation] matching insecure service permission items
+			def findings
+				Item.where(:plugin_id => PLUGIN_ID).where("severity >= 0")
+			end
+
+			# Skip the report entirely when there are no findings, so no empty
+			# "no data" report file is produced.
+			#
+			# @return [Boolean] true if there is at least one finding to report
+			def report_data?
+				findings.count > 0
+			end
+
 			def render output
-				plugin = Plugin.find_by(:id => PLUGIN_ID)
-
-				if plugin.nil? || plugin.items.nil? || plugin.items.count == 0
-					text Report.classification.upcase, :align => :center
-					text "\n"
-					report_title Report.title
-					report_subtitle "Insecure Windows Service Permissions"
-					text "\n\n"
-					text "No insecure Windows service permission findings were detected."
-					return
-				end
-
-				items = Item.where(:plugin_id => PLUGIN_ID).where("severity >= 0")
-
-				if items.count == 0
-					text Report.classification.upcase, :align => :center
-					text "\n"
-					report_title Report.title
-					report_subtitle "Insecure Windows Service Permissions"
-					text "\n\n"
-					text "No insecure Windows service permission findings were detected."
-					return
-				end
+				items = findings
 
 				# Title page
 				text Report.classification.upcase, :align => :center

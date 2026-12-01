@@ -4,7 +4,7 @@
 
 ## Major Features
 
-- **Engagement Configuration System** — New YAML-driven `risu_engagement.yml` for per-engagement report data (phishing campaigns, pen test findings, unmitigated findings, recommendations). Eliminates hardcoded client data in templates. See `docs/risu_engagement.yml.example` for the full schema.
+- **Engagement Configuration System** — New YAML-driven `risu_engagement.yml` for per-engagement report data (phishing campaigns, pen test findings, unmitigated findings, recommendations). Keeps engagement-specific data out of the templates. See `docs/risu_engagement.yml.example` for the full schema.
 - **Unmitigated Findings Support** — Reads `shared_items_global.csv` from risu_db_diff to identify findings that persist across scan cycles. Top 10 by severity/host count shown in reports.
 - **5 New Graphs** — Exploitability breakdown (pie), findings by patch age (bar), top hosts by finding count (bar), authentication coverage (pie), findings trend (persistent vs new from diff data).
 
@@ -46,8 +46,8 @@
 
 ## Code Quality
 
-- Replaced all `== nil` / `!= nil` with `.nil?` (109 instances across lib and private templates)
-- Replaced all `find_by_id(x)` with `find_by(:id => x)` (91 instances across lib and private templates)
+- Replaced all `== nil` / `!= nil` with `.nil?` (109 instances)
+- Replaced all `find_by_id(x)` with `find_by(:id => x)` (91 instances)
 - Replaced `.length/.size/.count != 0` with `.any?`
 - Replaced frozen string literals `= ""` with `String.new` (28 instances)
 - Replaced bare `rescue` blocks with `rescue NoMethodError`
