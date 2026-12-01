@@ -135,7 +135,7 @@ The templates are written in ruby using [prawn](http://prawn.majesticseacreature
 Risu is developed and maintained by Jacob Hammack. Parts of the code, tests and documentation are written with the assistance of [Claude Code](https://claude.com/claude-code). All changes are reviewed and approved by the maintainer.
 
 # Contributing
-If you would like to contribute templates/bug fixes/etc to risu. The easiest way is to fork the project on [github](http://github.com/hammackj/risu) and make the changes in your fork and the submit a pull request to the project on the dev branch. Please include unit tests for anything non trivial.
+If you would like to contribute templates/bug fixes/etc to risu. The easiest way is to fork the project on [github](http://github.com/hammackj/risu), make the changes on a branch in your fork and submit a pull request to the project against the `master` branch. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model and release process. Please include unit tests for anything non trivial.
 
 # Contact / Issues
 If you have any problems, bugs, questions or feature requests please use the [github issue tracker](http://github.com/hammackj/risu/issues).
