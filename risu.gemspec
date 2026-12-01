@@ -36,7 +36,8 @@ Gem::Specification.new do |s|
 	s.description = "#{Risu::APP_NAME} is a Nessus .nessus XML parser and report generation tool"
 	s.license = "MIT"
 
-	s.files	= Dir['[A-Z]*'] + Dir['lib/**/*'] + ['risu.gemspec']
+	# Explicit list so untracked local files (Gemfile.lock, notes, etc.) never end up in the gem
+	s.files	= Dir['lib/**/*'] + %w[LICENSE README.markdown CODE_OF_CONDUCT.markdown CONTRIBUTING.md Gemfile Rakefile risu.gemspec]
 	s.bindir = "bin"
 	s.executables = "#{Risu::APP_NAME}"
 	s.require_paths = ["lib"]
