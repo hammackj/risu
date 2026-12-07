@@ -465,8 +465,11 @@ module Risu
 						:exploited_by_malware => @vals["exploited_by_malware"],
 						:compliance => @vals["compliance"],
 						:agent => @vals["agent"],
-						:in_the_news => @vals["in_the_news"]
-
+						:in_the_news => @vals["in_the_news"],
+						:potential_vulnerability => @vals["potential_vulnerability"],
+						:exploited_by_nessus => @vals["exploited_by_nessus"],
+						:unsupported_by_vendor => @vals["unsupported_by_vendor"],
+						:default_account => @vals["default_account"]
 					)
 				end
 
