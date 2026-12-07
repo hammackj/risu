@@ -170,17 +170,11 @@ module Risu
 						return false, "[!] Invalid database adapter, please check your configuration file"
 					end
 
+					# Keep the adapter's journaling and synchronous settings. Turning
+					# them off makes rollback undefined and lets an interrupted import
+					# corrupt the assessment database.
 					ActiveRecord::Base.establish_connection(@database)
-					connection = ActiveRecord::Base.connection
-
-					if @database["adapter"] =~ /sqlite/
-						connection.execute("PRAGMA default_synchronous=OFF;")
-						connection.execute("PRAGMA synchronous=OFF;")
-						connection.execute("PRAGMA journal_mode=OFF;")
-						#connection.execute("PRAGMA wal_autocheckpoint=10000;")
-					end
-
-					connection
+					ActiveRecord::Base.connection
 				rescue ActiveRecord::AdapterNotSpecified => ans
 					puts "[!] Database adapter not found, please check your configuration file"
 					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]

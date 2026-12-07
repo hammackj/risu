@@ -6,6 +6,10 @@
 
 - Risu no longer requires every `.rb` file in the current working directory at startup. Custom templates and post processors are loaded only from the packaged plugins, `~/.risu/templates/`, and directories given explicitly with the new `--template-path DIR` option.
 
+## Fixes
+
+- SQLite connections keep the adapter's journaling and synchronous settings. Risu used to set `journal_mode=OFF` and `synchronous=OFF`, which made rollback undefined and let an interrupted import corrupt the database.
+
 # 1.8.6 (April 2026)
 
 ## Major Features
