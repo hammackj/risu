@@ -145,6 +145,7 @@ module Risu
 					"PluginItem" => :end_plugin_item,
 					"tag" => :end_tag,
 					"ReportItem" => :end_report_item,
+					"ReportHost" => :end_report_host,
 					"attachment" => :end_attachment
 				}
 
@@ -378,6 +379,13 @@ module Risu
 				#the VALID_REFERENCE set at the top to be parsed.
 				def end_valid_reference(element)
 					@ref = @plugin.references.create(:reference_name => element, :value => @vals["#{element}"])
+				end
+
+				# Every host property and finding of the host has been read, so its
+				# OS name can be checked against the Windows build it reported over
+				# SMB.
+				def end_report_host(_)
+					@rh.apply_smb_windows_build!
 				end
 
 				def end_report_item(_)

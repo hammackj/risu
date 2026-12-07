@@ -1,5 +1,12 @@
 # News
 
+# Unreleased
+
+## Fixes
+
+- Windows servers that Nessus names after a client release (for example "Microsoft Windows 11" from a TCP/IP fingerprint, on a host whose SMB Product Version is 10.0.20348) are corrected to the product their SMB build proves, such as Windows Server 2022. This happens during the import, so re-parse to apply it, or run `Host.apply_smb_windows_builds!` in the console. Only builds that shipped as a single product are used (`Host::WINDOWS_NT10_BUILD_PRODUCTS`); builds shared by a client and a server release, such as 17763 and 26100, leave the name alone. Nessus's own name stays in the `operating-system` host property, and a name the build confirms or corrects counts as confidently identified.
+- `unsupported_os_appendix_section` writes nothing when no host runs an unsupported OS, instead of a blank line, and returns whether it listed anything.
+
 # 1.12.0 (December 2026)
 
 ## Upgrade Notes
