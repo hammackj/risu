@@ -2,6 +2,10 @@
 
 # Unreleased
 
+## Performance
+
+- Rollup post processing works on the severity columns in SQL instead of loading every matching finding. Memory use no longer grows with the size of the findings' plugin output, and each rollup runs a handful of queries instead of one update per finding.
+
 ## Fixes
 
 - Reports no longer crash with `NoMethodError` when the scan start time is unknown (an empty database, or a scan imported without `HOST_START`). `Report.scan_date` now returns `nil` in that case, and the new `Report.scan_date_text(format = nil, unknown: "Unknown")` gives display text. Templates show "Unknown" instead of inventing a date. Custom templates that call `Report.scan_date.strftime` should switch to `Report.scan_date_text(format)`.
