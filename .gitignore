@@ -1,6 +1,5 @@
 .DS_Store
 *.pdf
-test_data/
 doc/
 *.gem
 *.db
