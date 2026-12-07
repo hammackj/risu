@@ -459,38 +459,41 @@ module Risu
 				@data["purge_hosts"] || []
 			end
 
-			# Removes hosts matching the purge_hosts criteria from the database.
-			# Deletes all Items belonging to matched hosts, then the hosts themselves.
+			# Removes hosts matching the purge_hosts criteria from the database,
+			# with everything that belongs to them: their items and the items'
+			# attachments, their host properties and their patches.
+			#
+			# The deletion runs in one transaction, so a failure part way leaves
+			# the database unchanged.
 			#
 			# @return [Hash] summary with :hosts_deleted and :items_deleted counts
 			def purge_hosts!
-				hosts_to_purge = []
+				host_ids = purge_host_ids
+				return { hosts_deleted: 0, items_deleted: 0 } if host_ids.empty?
 
-				purge_hosts_list.each do |criteria|
-					if criteria["mac"]
-						hosts_to_purge += Host.where(:mac => criteria["mac"]).to_a
-					end
-					if criteria["fqdn"]
-						hosts_to_purge += Host.where(:fqdn => criteria["fqdn"]).to_a
-					end
-					if criteria["ip"]
-						hosts_to_purge += Host.where(:ip => criteria["ip"]).to_a
-					end
+				ActiveRecord::Base.transaction do
+					items = Item.where(:host_id => host_ids)
+
+					Attachment.where(:item_id => items.select(:id)).delete_all
+					items_deleted = items.delete_all
+					HostProperty.where(:host_id => host_ids).delete_all
+					Patch.where(:host_id => host_ids).delete_all
+					hosts_deleted = Host.where(:id => host_ids).delete_all
+
+					{ hosts_deleted: hosts_deleted, items_deleted: items_deleted }
 				end
+			end
 
-				hosts_to_purge.uniq!(&:id)
-
-				items_deleted = 0
-				hosts_deleted = 0
-
-				hosts_to_purge.each do |host|
-					items_deleted += Item.where(:host_id => host.id).delete_all
-					HostProperty.where(:host_id => host.id).delete_all
-					Patch.where(:host_id => host.id).delete_all
-					hosts_deleted += Host.where(:id => host.id).delete_all
-				end
-
-				{ hosts_deleted: hosts_deleted, items_deleted: items_deleted }
+			# IDs of the hosts matching any purge_hosts criterion ("mac", "fqdn" or
+			# "ip"), each listed once.
+			#
+			# @return [Array<Integer>]
+			def purge_host_ids
+				purge_hosts_list.flat_map do |criteria|
+					["mac", "fqdn", "ip"].filter_map do |field|
+						Host.where(field => criteria[field]).pluck(:id) if criteria[field]
+					end
+				end.flatten.uniq
 			end
 
 			# --- Reports Section ---
