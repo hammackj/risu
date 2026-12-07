@@ -129,36 +129,16 @@ module Risu
 					end
 				end
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_available => true).count > 0
-					plugin.exploit_available = true
-				end
+				# Recompute every flag on each run, so a flag that is no longer set
+				# on any source plugin is cleared on the rollup too.
+				sources = Plugin.where(:id => @info[:plugin_ids])
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_core => "true").count > 0
-					plugin.exploit_framework_core = true
-				end
+				plugin.exploit_available = sources.where(:exploit_available => true).exists?
+				plugin.in_the_news = sources.where(:in_the_news => true).exists?
+				plugin.exploited_by_malware = sources.where(:exploited_by_malware => true).exists?
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_metasploit => "true").count > 0
-					plugin.exploit_framework_metasploit = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_canvas => "true").count > 0
-					plugin.exploit_framework_canvas = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_exploithub => "true").count > 0
-					plugin.exploit_framework_exploithub = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_d2_elliot => "true").count > 0
-					plugin.exploit_framework_d2_elliot = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :in_the_news => true).count > 0
-					plugin.in_the_news = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploited_by_malware => "true").count > 0
-					plugin.exploited_by_malware = true
+				Plugin::EXPLOIT_FRAMEWORKS.each_key do |attribute|
+					plugin.send("#{attribute}=", sources.with_exploit_framework(attribute).exists?)
 				end
 
 				["Critical", "High", "Medium", "Low", "Info"].each do |risk|
