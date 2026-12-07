@@ -65,38 +65,57 @@ module Risu
 				end
 			end
 
-			# Queries for items associated with the "Microsoft Windows SMB Shares Unprivileged Access" plugin.
+			# Name of the Nessus plugin that reports SMB shares readable without
+			# privileges.
+			SMB_SHARES_PLUGIN_NAME = "Microsoft Windows SMB Shares Unprivileged Access"
+
+			# Queries for items of the "Microsoft Windows SMB Shares Unprivileged Access" plugin.
 			#
-			# @return [ActiveRecord::Relation] collection of Item records for the SMB shares plugin
+			# @return [ActiveRecord::Relation] the plugin's findings (none when the
+			#   plugin is not in the database)
 			def anon_smb_query
-				return Item.where(:plugin_id => Plugin.where(:plugin_name => "Microsoft Windows SMB Shares Unprivileged Access").first.id)
+				Item.where(:plugin_id => Plugin.where(:plugin_name => SMB_SHARES_PLUGIN_NAME).select(:id))
 			end
 
-			# Returns the number of hosts with truly anonymous (non-authenticated user) SMB share access.
-			# Findings attributed to the authenticated scan user are excluded.
+			# The user name the scan logged in to SMB with on each host, from the
+			# smb-login-used host property ("DOMAIN\\user" or "user").
 			#
-			# @return [Integer] count of anonymous SMB share findings, or 0 if the plugin is not present
-			def anon_smb_count
-				count = 0
-				begin
-					anon_smb_query().each do |finding|
-						host = Host.find_by(:id => finding.host_id)
-
-						login = host.host_properties.where(:name => 'smb-login-used').first.value
-						login = login.split("\\")[1] if login.include?("\\")
-
-						if finding.plugin_output.include?("The following shares can be accessed as #{login}")
-							# If the output was collect via the username that is authenitcated skip it.
-							next
-						end
-
-						count = count + 1
-					end
-				rescue NoMethodError
-					return 0
+			# @param host_ids [Array<Integer>]
+			#
+			# @return [Hash{Integer => String}] host ID => user name, only for hosts
+			#   where it is known and not blank
+			def smb_scan_logins host_ids
+				HostProperty.where(:host_id => host_ids, :name => "smb-login-used").pluck(:host_id, :value).each_with_object({}) do |(host_id, value), logins|
+					user = value.to_s.split("\\").last.to_s.strip
+					logins[host_id] = user unless user.empty?
 				end
+			end
 
-				return count
+			# SMB share findings that show anonymous access.
+			#
+			# A finding is left out only when its output says the shares were
+			# accessed as the user the scan itself logged in with on that host.
+			# When the scan's login is unknown the finding is kept, since nothing
+			# shows the access needed credentials.
+			#
+			# @return [Array<Item>] with their hosts loaded
+			def anon_smb_findings
+				findings = anon_smb_query.includes(:host).order(:id).to_a
+				logins = smb_scan_logins(findings.map(&:host_id).uniq)
+
+				findings.reject do |finding|
+					login = logins[finding.host_id]
+					!login.nil? && finding.plugin_output.to_s.include?("The following shares can be accessed as #{login}")
+				end
+			end
+
+			# Returns the number of truly anonymous (non-authenticated user) SMB
+			# share findings. Findings attributed to the authenticated scan user
+			# are excluded.
+			#
+			# @return [Integer]
+			def anon_smb_count
+				anon_smb_findings.size
 			end
 
 			# Renders a PDF section listing each host with anonymous SMB share access,
@@ -104,25 +123,20 @@ module Risu
 			#
 			# @return [void]
 			def anon_smb_section
-				if anon_smb_count() <= 0
-					return
-				end
+				findings = anon_smb_findings
+				return if findings.empty?
 
 				heading2 "Anonymous SMB Share Detection"
 
-				anon_smb_query().each do |finding|
-					host = Host.find_by(:id => finding.host_id)
+				findings.each do |finding|
+					host = finding.host
 
-					login = host.host_properties.where(:name => 'smb-login-used').first.value
-					login = login.split("\\")[1] if login.include?("\\")
-
-					if finding.plugin_output.include?("The following shares can be accessed as #{login}")
-						# If the output was collect via the username that is authenitcated skip it.
-						next
+					if host.nil?
+						host_string = "Unknown host"
+					else
+						host_string = "#{host.name}"
+						host_string << " (#{host.fqdn})" if !host.fqdn.nil?
 					end
-
-					host_string = "#{host.name}"
-					host_string << " (#{host.fqdn})" if !host.fqdn.nil?
 
 					text "Host", :style => :bold
 					text host_string
@@ -130,7 +144,7 @@ module Risu
 					text "\n"
 
 					text "Plugin Output", :style => :bold
-					text finding.plugin_output
+					text finding.plugin_output.to_s
 
 					text "\n"
 				end
