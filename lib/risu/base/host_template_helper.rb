@@ -194,11 +194,16 @@ module Risu
 					os_scope: Host.os_windows_2k12,
 					plugin_ids: [192813])
 
+				Host.unsupported_windows_by_smb.each do |release|
+					unsupported_os_merged("Unsupported #{release[:label]} Installations (Windows #{release[:version]}, identified over SMB)",
+						os_scope: Host.where(:id => release[:hosts].map(&:id)))
+				end
+
 				unsupported_os_merged("Unsupported AIX 5.x Installations",
-					os_scope: Host.os_aix.where("OS LIKE 'AIX 5.%'"))
+					os_scope: Host.os_aix.os_confident.where("OS LIKE 'AIX 5.%'"))
 
 				unsupported_os_merged("Unsupported FreeBSD 5.x Installations",
-					os_scope: Host.os_freebsd.where("OS LIKE 'FreeBSD 5.%'"))
+					os_scope: Host.os_freebsd.os_confident.where("OS LIKE 'FreeBSD 5.%'"))
 
 				unsupported_os_merged("Unsupported Debian 8 (Jessie) Installations",
 					plugin_ids: [201420])

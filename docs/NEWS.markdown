@@ -1,5 +1,21 @@
 # News
 
+# Unreleased
+
+## Upgrade Notes
+
+- Hosts whose operating system Nessus identified with a confidence below 70 (`Host::OS_CONFIDENCE_THRESHOLD`) are no longer counted as a specific Windows version, AIX 5.x or FreeBSD 5.x. Re-parse a scan to apply this: databases parsed by earlier versions have no confidence score, so their hosts are placed by OS name as before. Unsupported OS lists and the Windows OS chart may show fewer hosts, and low-confidence Windows hosts move to "Other Windows".
+
+## Features
+
+- The parser stores the `operating-system-conf` and `operating-system-method` host properties. They are available as `Host#os_confidence`, `Host#os_method` and `Host#os_confident?`, and as the `Host.os_confident` and `Host.os_low_confidence` scopes.
+- Unsupported Windows releases are also found from the Windows version a host reports over SMB (plugin 10785, `Host#smb_windows_version`), for hosts whose OS name does not place them: Nessus listed several possible operating systems, or a single low-confidence guess. `Host.unsupported_windows_by_smb` groups these hosts by release, and they are included in `Host.unsupported_os?`, the unsupported OS text, the `unsupported_os` report and the unsupported OS appendix. A version without a build number, such as the fixed 6.1.0 reported by Samba and macOS, is not treated as Windows. Hosts already flagged by one of Nessus's unsupported Windows plugins are not listed a second time.
+
+## Fixes
+
+- Unsupported OS reports no longer list a host as Windows Server 2008 (or another specific version) on the strength of a TCP/IP fingerprint guess. In one scan a host with only HTTP open was reported as Windows Server 2008 from a 56% confidence guess, while a host whose SMB version showed Windows Server 2012 R2 was missed because Nessus listed several possible operating systems for it.
+- `Host.os_windows_me` matches Windows Millennium. It used to match Windows 98.
+
 # 1.11.0 (December 2026)
 
 ## Upgrade Notes

@@ -43,7 +43,127 @@ module Risu
 			# Windows client versions, which have their own chart.
 			WINDOWS_CLIENT_OS_SCOPES = [:os_windows_xp, :os_windows_vista, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11].freeze
 
+			# Nessus rates how sure it is of a host's operating system in the
+			# operating-system-conf host property (0-100). Credentialed checks,
+			# SMB, MSRPC, SSH and SNMP identification score 95-100; TCP/IP stack
+			# fingerprinting (SinFP, MLSinFP) scores 50-70, and -1 means Nessus
+			# could not identify the OS. Below this value the OS name is a guess,
+			# so the host is not counted as any specific OS version.
+			OS_CONFIDENCE_THRESHOLD = 70
+
+			# Nessus plugin 10785 (SMB NativeLanManager / NTLMSSP information
+			# disclosure). Its output carries the Windows "Product Version", which
+			# is read from the SMB handshake rather than guessed from the TCP/IP
+			# stack.
+			SMB_OS_INFO_PLUGIN_ID = 10785
+
+			# Windows NT versions that are out of support, as reported in the SMB
+			# Product Version, with the releases that share each version. The SMB
+			# version alone does not say whether a host is a client or a server,
+			# so both are named, and the end of support given is the later
+			# (server) date. Windows 10, 11 and Server 2016 and later all report
+			# 10.0 and are told apart by build, so they are not listed.
+			UNSUPPORTED_WINDOWS_NT_VERSIONS = {
+				"5.0" => { :label => "Windows 2000", :eol => "July 2010" },
+				"5.1" => { :label => "Windows XP", :eol => "April 2014" },
+				"5.2" => { :label => "Windows XP x64 / Server 2003", :eol => "July 2015" },
+				"6.0" => { :label => "Windows Vista / Server 2008", :eol => "January 2020" },
+				"6.1" => { :label => "Windows 7 / Server 2008 R2", :eol => "January 2020" },
+				"6.2" => { :label => "Windows 8 / Server 2012", :eol => "October 2023" },
+				"6.3" => { :label => "Windows 8.1 / Server 2012 R2", :eol => "October 2023" }
+			}.each_value(&:freeze).freeze
+
+			# Scopes that place a host in one specific Windows version. A host
+			# found by one of these is not also reported from its SMB version.
+			WINDOWS_VERSION_SCOPES = [
+				:os_windows_nt, :os_windows_95, :os_windows_98, :os_windows_me, :os_windows_2k,
+				:os_windows_xp, :os_windows_2k3, :os_windows_vista, :os_windows_2k8, :os_windows_2k12,
+				:os_windows_2k19, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11
+			].freeze
+
+			# Nessus plugins that report an unsupported Windows release directly.
+			# A host one of them flags is already listed in the unsupported OS
+			# reports, so it is not also reported from its SMB version.
+			UNSUPPORTED_WINDOWS_PLUGIN_IDS = [192782, 192813].freeze
+			UNSUPPORTED_WINDOWS_PLUGIN_NAMES = [
+				"Microsoft Windows NT 4.0 Unsupported Installation Detection",
+				"Microsoft Windows 2000 Unsupported Installation Detection",
+				"Microsoft Windows XP Unsupported Installation Detection",
+				"Microsoft Windows Server 2003 Unsupported Installation Detection",
+				"Microsoft Windows 8 Unsupported Installation Detection",
+				"Microsoft Windows Server 2008 Unsupported Version Detection"
+			].freeze
+
 			class << self
+
+				# IDs of hosts whose Nessus OS identification scored below
+				# {OS_CONFIDENCE_THRESHOLD}. Hosts parsed before risu stored the
+				# score have no operating-system-conf property and are not included,
+				# so older databases keep their previous results.
+				#
+				# The score is compared in Ruby rather than with a SQL CAST, which
+				# is written differently in SQLite and MySQL.
+				#
+				# @return [Array<Integer>]
+				def low_confidence_os_host_ids
+					HostProperty.where(:name => "operating-system-conf").pluck(:host_id, :value).filter_map do |host_id, value|
+						score = Integer(value.to_s.strip, exception: false)
+						host_id if score.nil? || score < OS_CONFIDENCE_THRESHOLD
+					end.uniq
+				end
+
+				# Hosts whose OS name can be relied on: Nessus scored the
+				# identification at or above {OS_CONFIDENCE_THRESHOLD}, or the
+				# database has no score for the host.
+				#
+				# @return [ActiveRecord::Relation]
+				def os_confident
+					where.not(:id => low_confidence_os_host_ids)
+				end
+
+				# Hosts whose OS name is a low-confidence guess.
+				#
+				# @return [ActiveRecord::Relation]
+				def os_low_confidence
+					where(:id => low_confidence_os_host_ids)
+				end
+
+				# Hosts without a specific Windows version from their OS name whose
+				# SMB Product Version is an unsupported Windows release, grouped by
+				# that release.
+				#
+				# Covers hosts the OS name could not place: Nessus gave several
+				# possible operating systems, or a single low-confidence guess.
+				# Hosts flagged by one of the {UNSUPPORTED_WINDOWS_PLUGIN_IDS} or
+				# {UNSUPPORTED_WINDOWS_PLUGIN_NAMES} plugins are left out, since the
+				# reports already list them.
+				#
+				# @return [Array<Hash>] one entry per release found, in
+				#   {UNSUPPORTED_WINDOWS_NT_VERSIONS} order, each with :version
+				#   (e.g. "6.3"), :label, :eol and :hosts; empty when there are none
+				def unsupported_windows_by_smb
+					placed = WINDOWS_VERSION_SCOPES.flat_map { |scope| send(scope).pluck(:id) }.to_set
+					unsupported_plugin_ids = UNSUPPORTED_WINDOWS_PLUGIN_IDS | Plugin.where(:plugin_name => UNSUPPORTED_WINDOWS_PLUGIN_NAMES).pluck(:id)
+					placed.merge(Item.where(:plugin_id => unsupported_plugin_ids).distinct.pluck(:host_id))
+					groups = Hash.new { |hash, key| hash[key] = [] }
+
+					Host.where(:id => Item.where(:plugin_id => SMB_OS_INFO_PLUGIN_ID).select(:host_id)).order(:id).each do |host|
+						next if placed.include?(host.id)
+
+						# Windows reports its build number (e.g. 6.1.7601). Samba and
+						# macOS SMB servers report a fixed 6.1.0, so a version without
+						# a non-zero build is not Windows.
+						major, minor, build = host.smb_windows_version.to_s.split(".").map(&:to_i)
+						next if build.nil? || build.zero?
+
+						version = "#{major}.#{minor}"
+						groups[version] << host if UNSUPPORTED_WINDOWS_NT_VERSIONS.key?(version)
+					end
+
+					UNSUPPORTED_WINDOWS_NT_VERSIONS.filter_map do |version, release|
+						{ :version => version, :hosts => groups[version] }.merge(release) if groups.key?(version)
+					end
+				end
 
 				# Hosts with an IP address, in numeric address order: IPv4 hosts
 				# first, then IPv6, then any whose address cannot be parsed (by
@@ -101,7 +221,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_nt
-					where("os LIKE '%Windows NT%'")
+					os_confident.where("os LIKE '%Windows NT%'")
 				end
 
 				# Negation query for all hosts with a Windows NT based Operating system
@@ -115,7 +235,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_98
-					where("os LIKE '%Windows 98%'")
+					os_confident.where("os LIKE '%Windows 98%'")
 				end
 
 				# Negation query for all hosts with a Windows 98 based Operating system
@@ -129,7 +249,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_me
-					where("os LIKE '%Windows 98%'")
+					os_confident.where("os LIKE '%Windows Millennium%'")
 				end
 
 				# Negation query for all hosts with a Windows 98 based Operating system
@@ -143,7 +263,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_95
-					where("os LIKE '%Windows 95%'")
+					os_confident.where("os LIKE '%Windows 95%'")
 				end
 
 				# Negation query for all hosts with a Windows 95 based Operating system
@@ -157,7 +277,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k
-					where("os LIKE '%Windows 2000%'")
+					os_confident.where("os LIKE '%Windows 2000%'")
 				end
 
 				# Negation query for all hosts with a Windows 2000 based Operating system
@@ -174,7 +294,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_xp
-					where("os LIKE '%Windows XP%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows XP%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows XP based Operating system
@@ -191,7 +311,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k3
-					where("os LIKE '%Windows Server 2003%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows Server 2003%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2003 based Operating system
@@ -208,7 +328,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_vista
-					where("os LIKE '%Windows Vista%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows Vista%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Vista based Operating system
@@ -225,7 +345,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k8
-					where("os LIKE '%Windows Server 2008%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows Server 2008%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2008 based Operating system
@@ -242,7 +362,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k12
-					where("os LIKE '%Windows Server 2012%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows Server 2012%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2012 based Operating system
@@ -259,7 +379,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_2k19
-					where("os LIKE '%Windows Server 2019%'")
+					os_confident.where("os LIKE '%Windows Server 2019%'")
 				end
 
 				# Negation query for all hosts with a Windows Server 2019 based Operating system
@@ -276,7 +396,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_7
-					where("os LIKE '%Windows 7%' AND os NOT LIKE '%,%'")
+					os_confident.where("os LIKE '%Windows 7%' AND os NOT LIKE '%,%'")
 				end
 
 				# Negation query for all hosts with a Windows 7 based Operating system
@@ -293,7 +413,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_8
-					where("os LIKE '%Windows 8%'")
+					os_confident.where("os LIKE '%Windows 8%'")
 				end
 
 				# Negation query for all hosts with a Windows 8 based Operating system
@@ -309,7 +429,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_10
-					where("os LIKE '%Windows 10%'")
+					os_confident.where("os LIKE '%Windows 10%'")
 				end
 
 				# Negation query for all hosts with a Windows 10 based Operating system
@@ -323,7 +443,7 @@ module Risu
 				#
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_11
-					where("os LIKE '%Windows 11%'")
+					os_confident.where("os LIKE '%Windows 11%'")
 				end
 
 				# Negation query for all hosts with a Windows 10 based Operating system
@@ -339,6 +459,7 @@ module Risu
 				# @return [ActiveRecord::Relation] with the query results
 				def os_windows_other
 					not_os_windows_2k12.not_os_windows_8.not_os_windows_7.not_os_windows_2k8.not_os_windows_vista.not_os_windows_2k3.not_os_windows_xp.not_os_windows_2k.not_os_windows_nt.not_os_windows_10.not_os_windows_11
+						.or(os_low_confidence)
 				end
 
 				# Queries for all hosts with a Linux based Operating system
@@ -571,7 +692,9 @@ module Risu
 					end
 
 					clients = WINDOWS_CLIENT_OS_SCOPES.flat_map { |scope| Host.public_send(scope).pluck(:id) }
-					other = Host.os_windows.os_windows_other.not_os_windows_2k19.pluck(:id) - assigned.to_a - clients
+					# Server 2019 hosts are already in their bucket (assigned); a
+					# low-confidence 2019 guess is "Other Windows" like any other guess.
+					other = Host.os_windows.os_windows_other.pluck(:id) - assigned.to_a - clients
 					counts["Other Windows"] = other.size
 
 					counts.select { |_label, count| count > 0 }
@@ -920,7 +1043,13 @@ module Risu
 					win_2012_text = "Windows Server 2012 is an unsupported operating system; Microsoft has stopped support as of October 2023. " +
 					"Please see https://learn.microsoft.com/en-us/lifecycle/ for more information.\n\n" if win_2012.size >= 1 || win_2012_plugin.size >= 1
 
-					return "#{win_95_text}#{win_98_text}#{win_me_text}#{win_nt_text}#{win_2000_text}#{win_xp_text}#{win_2003_text}#{win_7_text}#{win_2008_text}#{win_2012_text}"
+					smb_text = unsupported_windows_by_smb.map do |release|
+						"#{release[:hosts].size} host#{'s' if release[:hosts].size != 1} reported Windows version #{release[:version]} over SMB, " +
+						"which is #{release[:label]}; Microsoft has stopped support for these releases as of #{release[:eol]}. " +
+						"Please see https://learn.microsoft.com/en-us/lifecycle/ for more information.\n\n"
+					end.join
+
+					return "#{win_95_text}#{win_98_text}#{win_me_text}#{win_nt_text}#{win_2000_text}#{win_xp_text}#{win_2003_text}#{win_7_text}#{win_2008_text}#{win_2012_text}#{smb_text}"
 				end
 
 				# Generates text describing unsupported AIX versions found on the network
@@ -931,7 +1060,7 @@ module Risu
 				# @return [String] advisory text for unsupported AIX, or empty string if none
 				def unsupported_os_aix
 					text = String.new
-					aix = Host.os_aix.where("OS LIKE 'AIX 5.%'")
+					aix = Host.os_aix.os_confident.where("OS LIKE 'AIX 5.%'")
 
 					text = "AIX 5.x is an unsupported operating system since IBM has stopped support as of April 2011. " +
 					"Please see https://www.ibm.com/support/pages/aix-support-lifecycle-information for more information " +
@@ -948,7 +1077,7 @@ module Risu
 				# @return [String] advisory text for unsupported FreeBSD, or empty string if none
 				def unsupported_os_freebsd
 					text = String.new
-					freebsd = Host.os_freebsd.where("OS LIKE 'FreeBSD 5.%'")
+					freebsd = Host.os_freebsd.os_confident.where("OS LIKE 'FreeBSD 5.%'")
 
 					text = "FreeBSD 5 support ended on 2008-05-31. For more information, " +
 					"see: https://www.freebsd.org/security/\n\n" if freebsd.size >= 1
@@ -1112,6 +1241,45 @@ module Risu
 				def uniquie_hosts_with_critical_high_common_count
 					uniquie_hosts_with_critical_high_common().size
 				end
+			end
+
+			# Nessus's confidence in this host's OS identification (0-100), or nil
+			# when the database has no score for it.
+			#
+			# @return [Integer, nil]
+			def os_confidence
+				value = host_properties.find_by(:name => "operating-system-conf")&.value
+				Integer(value.to_s.strip, exception: false) unless value.nil?
+			end
+
+			# How Nessus identified this host's OS (e.g. "SMB", "SSH", "SinFP"),
+			# or nil when not recorded.
+			#
+			# @return [String, nil]
+			def os_method
+				host_properties.find_by(:name => "operating-system-method")&.value
+			end
+
+			# Whether this host's OS name can be relied on.
+			#
+			# @return [Boolean] false only when Nessus scored the identification
+			#   below {OS_CONFIDENCE_THRESHOLD}
+			def os_confident?
+				confidence = os_confidence
+				confidence.nil? ? !host_properties.exists?(:name => "operating-system-conf") : confidence >= OS_CONFIDENCE_THRESHOLD
+			end
+
+			# The Windows Product Version this host reported over SMB, e.g.
+			# "6.3.9600", from plugin {SMB_OS_INFO_PLUGIN_ID}.
+			#
+			# @return [String, nil]
+			def smb_windows_version
+				items.where(:plugin_id => SMB_OS_INFO_PLUGIN_ID).pluck(:plugin_output).each do |output|
+					match = output.to_s.match(/Product Version\s*:\s*(\d+\.\d+(?:\.\d+)?)/i)
+					return match[1] if match
+				end
+
+				nil
 			end
 		end
 	end
