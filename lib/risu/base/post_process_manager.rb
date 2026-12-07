@@ -25,12 +25,18 @@ module Risu
 		class PostProcessManager
 			attr_accessor :registered_postprocesses
 
-			# Creates new instance of TemplateManager
+			# Creates new instance of PostProcessManager
+			#
+			# Post processors are only loaded from trusted locations: the ones
+			# shipped with risu, the user's ~/.risu/templates directory, and any
+			# directories explicitly passed in +extra_paths+. The current working
+			# directory is never searched.
 			#
 			# @param path Path relative to the base_dir of risu
+			# @param extra_paths [Array<String>] Additional trusted directories
 			#
-			# @return New instance of the template manager with templates loaded.
-			def initialize path
+			# @return New instance of the post process manager with post processors loaded.
+			def initialize path, extra_paths = []
 				@registered_postprocesses = Array.new
 				@postprocesses = Array.new
 
@@ -38,14 +44,18 @@ module Risu
 
 				load_postprocesses(base_dir + path)
 
-				# Skip the working directory and the user's personal dir while
-				# testing so the suite stays hermetic and portable. (These requires
-				# also pull in any template classes a developer keeps in
-				# ~/.risu/templates, which would otherwise leak into the global
-				# TemplateBase.possible_templates list and break template tests.)
+				# Skip the user's personal dir while testing so the suite stays
+				# hermetic and portable. (These requires also pull in any template
+				# classes a developer keeps in ~/.risu/templates, which would
+				# otherwise leak into the global TemplateBase.possible_templates
+				# list and break template tests.)
 				unless ENV["RISU_TEST_ENV"]
-					load_postprocesses(Dir.pwd, false)
-					load_postprocesses(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+					user_dir = File.expand_path(USER_TEMPLATES_DIR)
+					load_postprocesses(user_dir) if File.directory?(user_dir)
+				end
+
+				Array(extra_paths).each do |extra|
+					load_postprocesses(File.expand_path(extra))
 				end
 
 				sort

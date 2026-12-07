@@ -33,38 +33,47 @@ module Risu
 					@new_tags = Array.new
 				end
 
-				# Checks the validness of a NessusDocument
+				# The root element of a supported (.nessus v2) document
+				ROOT_ELEMENT = "NessusClientData_v2"
+
+				# Checks that the document looks like a .nessus v2 file by streaming
+				# up to its root element. This does not load the whole file; full
+				# well-formedness is enforced while parsing, see #parse.
 				#
 				# @return [Boolean] True if valid, False if invalid
 				def valid?
-					parser = nil
-
-					if File.exist?(@document)
-						doc = Nokogiri::XML(File.open(@document))
+					if File.file?(@document)
+						File.open(@document, 'rb') { |io| root_element_name(Nokogiri::XML::Reader(io)) == ROOT_ELEMENT }
 					elsif @document.is_a?(String)
-						doc = Nokogiri::XML(@document)
+						root_element_name(Nokogiri::XML::Reader(@document)) == ROOT_ELEMENT
 					else
-						return false
+						false
 					end
-
-					if doc.root.nil? || doc.root.name.nil?
-						return false
-					end
-
-					if doc.root.name == "NessusClientData_v2" #.nessus v2
-						return true
-					elsif doc.root.name == "NessusClientData" #.nessus v1
-						return false
-					else
-						return false
-					end
+				rescue Nokogiri::XML::SyntaxError
+					false
 				end
 
-				# Invokes the SAX parser on the XML document
+				# Invokes the SAX parser on the XML document.
+				#
+				# The whole import runs in a single database transaction, so a
+				# malformed or truncated document, or a database error part way
+				# through, leaves the database unchanged.
+				#
+				# @raise [Risu::Exceptions::InvalidDocument] if the XML is malformed
+				#   or its root element is not NessusClientData_v2
 				def parse
 					listener = NessusSaxListener.new
 					@parser = Nokogiri::XML::SAX::Parser.new(listener)
-					@parser.parse_file @document
+
+					ActiveRecord::Base.transaction do
+						if File.file?(@document)
+							@parser.parse_file @document
+						else
+							@parser.parse @document
+						end
+
+						listener.verify_complete!
+					end
 
 					@new_tags == listener.new_tags
 				end
@@ -84,6 +93,19 @@ module Risu
 							end
 						end
 					end
+				end
+
+				private
+
+				# Streams the reader up to the first element and returns its name
+				#
+				# @return [String, nil] the root element name, nil if there is none
+				def root_element_name(reader)
+					reader.each do |node|
+						return node.name if node.node_type == Nokogiri::XML::Reader::TYPE_ELEMENT
+					end
+
+					nil
 				end
 			end
 		end

@@ -20,6 +20,9 @@
 
 
 require 'yaml'
+require 'date'
+require 'active_support/core_ext/object/deep_dup'
+require 'active_support/core_ext/hash/deep_merge'
 
 module Risu
 	module Base
@@ -64,9 +67,26 @@ module Risu
 			# Default config filename
 			DEFAULT_FILE = "risu_engagement.yml"
 
-			# Default values for all config sections. Merged with the loaded
-			# YAML so that missing keys don't cause nil errors.
-			DEFAULTS = {
+			# Recursively freezes a structure of hashes, arrays and strings.
+			#
+			# @param value [Object]
+			# @return [Object] the frozen value
+			def self.deep_freeze(value)
+				case value
+				when Hash
+					value.each_value { |v| deep_freeze(v) }
+				when Array
+					value.each { |v| deep_freeze(v) }
+				end
+
+				value.freeze
+			end
+
+			# Default values for all config sections. Deep merged with the loaded
+			# YAML so that missing keys don't cause nil errors. Frozen throughout
+			# so it cannot be modified by accident; every instance works on its
+			# own deep copy.
+			DEFAULTS = deep_freeze({
 				"engagement" => {
 					"external_assessment" => false,
 					"external_date" => nil,
@@ -101,11 +121,15 @@ module Risu
 				"reports" => {
 					"prefix" => "",
 					"filtered" => [],
-					"unfiltered" => [],
-					"csv_filtered" => [],
-					"csv_unfiltered" => []
+					"unfiltered" => []
+					# csv_filtered / csv_unfiltered have no defaults on purpose: when
+					# absent their accessors fall back to the legacy "csv" key.
 				}
-			}
+			})
+
+			# Classes allowed in an engagement config besides the basic YAML types:
+			# unquoted dates (2026-01-01) and timestamps (2026-01-01 09:00:00).
+			PERMITTED_CLASSES = [Date, Time].freeze
 
 			# Files to search for in the current working directory
 			SEARCH_FILES = [
@@ -121,11 +145,8 @@ module Risu
 				file ||= ENV["RISU_ENGAGEMENT_CONFIG"]
 				file ||= find_config_file
 
-				if file && File.exist?(file)
-					@data = DEFAULTS.merge(YAML.load(File.open(file)) || {})
-				else
-					@data = DEFAULTS.dup
-				end
+				@data = DEFAULTS.deep_dup
+				@data.deep_merge!(load_file(file)) if file && File.exist?(file)
 			end
 
 			private
@@ -154,7 +175,8 @@ module Risu
 				engagement["external_assessment"] == true
 			end
 
-			# @return [String, nil] Date of the external assessment
+			# @return [String, Date, nil] Date of the external assessment, a Date
+			#   when it is written unquoted in the YAML
 			def external_date
 				engagement["external_date"]
 			end
@@ -164,7 +186,8 @@ module Risu
 				engagement["has_unmitigated_findings"] == true
 			end
 
-			# @return [String, nil] Date label for the previous scan
+			# @return [String, Date, nil] Date label for the previous scan, a Date
+			#   when it is written unquoted in the YAML
 			def previous_scan_date
 				engagement["previous_scan_date"]
 			end
@@ -381,8 +404,10 @@ module Risu
 					persistent += 1 if row["severity"].to_i >= 1
 				end
 
-				# Current total findings (non-rollup, severity > 0)
-				current_total = Item.where("severity > 0").where(:rollup_finding => false)
+				# Current total findings: original scanner findings with an original
+				# severity above informational, including those replaced by a rollup,
+				# to match the per-plugin/per-host rows of the diff file.
+				current_total = Item.with_original_severity([1, 2, 3, 4])
 					.group(:plugin_id, :host_id).count.size
 
 				# New = current findings minus persistent
@@ -546,12 +571,32 @@ module Risu
 
 			private
 
+			# Safely loads an engagement config file. Only basic YAML types plus
+			# PERMITTED_CLASSES are accepted; aliases and arbitrary object tags
+			# are rejected.
+			#
+			# @param file [String] Path to the config file
+			# @return [Hash] The loaded configuration, empty for an empty file
+			# @raise [ArgumentError] if the top level is not a mapping
+			# @raise [Psych::Exception] for invalid YAML or disallowed classes
+			def load_file(file)
+				loaded = YAML.safe_load(File.read(file), permitted_classes: PERMITTED_CLASSES, aliases: false)
+				return {} if loaded.nil?
+
+				unless loaded.is_a?(Hash)
+					raise ArgumentError, "Engagement config #{file} must be a YAML mapping, got #{loaded.class}"
+				end
+
+				loaded
+			end
+
 			# Coerces a config value into a Date, tolerating nil, blank, and
 			# unparseable strings by falling back to today's date.
 			#
-			# @param value [Date, String, nil] Raw value from the engagement config
+			# @param value [Date, Time, String, nil] Raw value from the engagement config
 			# @return [Date] Parsed date, or Date.today when absent/blank/invalid
 			def parse_config_date(value)
+				return value.to_date if value.is_a?(Time)
 				return value if value.is_a?(Date)
 				str = value.to_s.strip
 				return Date.today if str.empty?

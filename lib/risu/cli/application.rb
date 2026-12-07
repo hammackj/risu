@@ -37,9 +37,23 @@ module Risu
 				@options[:debug] = false
 				@options[:list_templates] = false
 				@options[:post_process] = false
+				@options[:template_paths] = []
+			end
 
-				@template_manager = Risu::Base::TemplateManager.new "risu/templates"
-				@postprocess_manager = Risu::Base::PostProcessManager.new "risu/parsers/nessus/postprocess"
+			# Lazily builds the template manager so that trusted template
+			# directories given on the command line (--template-path) are known
+			# before any template code is loaded.
+			#
+			# @return [Risu::Base::TemplateManager]
+			def template_manager
+				@template_manager ||= Risu::Base::TemplateManager.new("risu/templates", @options[:template_paths])
+			end
+
+			# Lazily builds the post process manager, see #template_manager.
+			#
+			# @return [Risu::Base::PostProcessManager]
+			def postprocess_manager
+				@postprocess_manager ||= Risu::Base::PostProcessManager.new("risu/parsers/nessus/postprocess", @options[:template_paths])
 			end
 
 			# Creates a blank configuration file
@@ -97,12 +111,12 @@ module Risu
 							@report[k] = "" if @report[k].nil?
 						end
 					rescue => e
-						puts "[!] Error loading configuration! - #{e.message}"
-						exit
+						$stderr.puts "[!] Error loading configuration! - #{e.message}"
+						exit(1)
 					end
 				else
-					puts "[!] Configuration file does not exist!"
-					exit
+					$stderr.puts "[!] Configuration file does not exist!"
+					exit(1)
 				end
 			end
 
@@ -128,21 +142,17 @@ module Risu
 
 					puts "[*] Dropping tables" if direction == :down
 
-				#@TODO temp hack, fix this by checking the schema on :up or :down for exiting data
-				rescue SQLite3::SQLException => sqlitex
-					puts "#{sqlitex.message}\n #{sqlitex.backtrace}" if @options[:debug]
-					continue
-				rescue ActiveRecord::AdapterNotSpecified => ans
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]
-					exit
-				rescue ActiveRecord::AdapterNotFound => anf
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{anf.message}\n #{anf.backtrace}" if @options[:debug]
-					exit
+
+					return true, nil
+				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
+					$stderr.puts "[!] Database adapter not found, please check your configuration file"
+					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
+					exit(1)
 				rescue => e
-					puts "[!] Exception! #{e.message}"
-					exit
+					# Includes SQLite3::SQLException, e.g. creating tables that exist
+					$stderr.puts "[!] Unable to #{direction == :up ? 'create' : 'drop'} tables: #{e.message}"
+					$stderr.puts e.backtrace.join("\n") if @options[:debug]
+					exit(1)
 				end
 			end
 
@@ -156,39 +166,35 @@ module Risu
 						return false, "[!] Invalid database adapter, please check your configuration file"
 					end
 
+					# Keep the adapter's journaling and synchronous settings. Turning
+					# them off makes rollback undefined and lets an interrupted import
+					# corrupt the assessment database.
 					ActiveRecord::Base.establish_connection(@database)
 					connection = ActiveRecord::Base.connection
 
-					if @database["adapter"] =~ /sqlite/
-						connection.execute("PRAGMA default_synchronous=OFF;")
-						connection.execute("PRAGMA synchronous=OFF;")
-						connection.execute("PRAGMA journal_mode=OFF;")
-						#connection.execute("PRAGMA wal_autocheckpoint=10000;")
-					end
+					require 'risu/base/schema'
+					Schema.ensure_indexes(connection)
 
 					connection
-				rescue ActiveRecord::AdapterNotSpecified => ans
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]
-					exit
-				rescue ActiveRecord::AdapterNotFound => anf
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{anf.message}\n #{anf.backtrace}" if @options[:debug]
-					exit
+				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
+					$stderr.puts "[!] Database adapter not found, please check your configuration file"
+					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
+					exit(1)
 				rescue ActiveRecord::NoDatabaseError => nde
-					puts "[!] Database not found. Please check your configuration file"
-					puts "#{nde.message}\n #{nde.backtrace}" if @options[:debug]
-					exit
+					$stderr.puts "[!] Database not found. Please check your configuration file"
+					$stderr.puts "#{nde.message}\n #{nde.backtrace}" if @options[:debug]
+					exit(1)
 				#rescue Mysql2::Error => mse
 				#	puts "[!] Unable to connect to MySQL. \"#{mse.message}\" Please check your configuration file"
 				#	puts "#{mse.message}\n #{mse.backtrace}" if @options[:debug]
 				#	exit
 				rescue SQLite3::Exception => se
-					puts "[!] Unable to open database. Please check your configuration file"
-					puts "#{se.message}\n #{se.backtrace}" if @options[:debug]
-					exit
+					$stderr.puts "[!] Unable to open database. Please check your configuration file"
+					$stderr.puts "#{se.message}\n #{se.backtrace}" if @options[:debug]
+					exit(1)
 				rescue => e
-					puts "[!] Exception (#{e.class})! #{e.message}\n #{e.backtrace}"
+					$stderr.puts "[!] Exception (#{e.class})! #{e.message}\n #{e.backtrace}"
+					exit(1)
 				end
 			end
 
@@ -258,6 +264,10 @@ module Risu
 							@options[:output_file] = option
 						end
 
+						opt.on('--template-path DIR', "Loads custom templates and post processors from DIR (may be repeated). Only use directories you trust; the code in them is executed") do |option|
+							@options[:template_paths] << option
+						end
+
 						opt.on('--list-templates', "Lists all of the templates available to #{APP_NAME}") do |option|
 							@options[:list_templates] = option
 						end
@@ -280,8 +290,8 @@ module Risu
 							if File.exist?(option) == true
 								@options[:config_file] = option
 							else
-								puts "[!] Specified config file does not exist. Please specify a file that exists."
-								exit
+								$stderr.puts "[!] Specified config file does not exist. Please specify a file that exists."
+								exit(1)
 							end
 						end
 
@@ -291,7 +301,8 @@ module Risu
 							end
 
 							if File.exist?(option) == true
-								puts "[!] Configuration file already exists; If you wish to over-write this file please delete it."
+								$stderr.puts "[!] Configuration file already exists; If you wish to over-write this file please delete it."
+								exit(1)
 							else
 								if option.nil?
 									create_config
@@ -346,15 +357,10 @@ module Risu
 						puts opts.to_s + "\n"
 						exit
 					end
-				rescue OptionParser::AmbiguousOption
-					puts opts.to_s + "\n"
-					exit
-				rescue OptionParser::MissingArgument
-					puts opts.to_s + "\n"
-					exit
-				rescue OptionParser::InvalidOption
-					puts opts.to_s + "\n"
-					exit
+				rescue OptionParser::ParseError => e
+					$stderr.puts "[!] #{e.message}"
+					$stderr.puts opts.to_s + "\n"
+					exit(1)
 				end
 			end
 
@@ -364,12 +370,12 @@ module Risu
 				parse_options
 
 				if @options[:list_templates]
-					@template_manager.display_templates
+					template_manager.display_templates
 					exit
 				end
 
 				if @options[:list_postprocesses]
-					@postprocess_manager.display_postprocesses
+					postprocess_manager.display_postprocesses
 					exit
 				end
 
@@ -383,7 +389,11 @@ module Risu
 					load_config
 				end
 
-				db_connect
+				connected, message = db_connect
+				if connected == false
+					$stderr.puts message
+					exit(1)
+				end
 
 				if !@options[:console].nil?
 					consolize do
@@ -394,8 +404,9 @@ module Risu
 				end
 
 				if !@options[:test_connection].nil?
-					puts "#{test_connection?[1]}"
-					exit
+					ok, message = test_connection?
+					puts message
+					exit(ok ? 0 : 1)
 				end
 
 				if !@options[:create_tables].nil?
@@ -409,9 +420,9 @@ module Risu
 				end
 
 				if !@options[:template].nil? and !@options[:output_file].nil?
-					if @template_manager.find_template_by_name(@options[:template]).nil?
-						puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
-						exit
+					if template_manager.find_template_by_name(@options[:template]).nil?
+						$stderr.puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
+						exit(1)
 					end
 
 					@findings = Report
@@ -427,28 +438,42 @@ module Risu
 					@findings.reviewers = @report["reviewers"]
 					@findings.extra = @report
 
-					template = Templater.new(@options[:template], @findings, @options[:output_file], @template_manager)
-					template.generate
+					begin
+						template = Templater.new(@options[:template], @findings, @options[:output_file], template_manager)
+						template.generate
+					rescue StandardError => e
+						$stderr.puts "[!] Failed to generate #{@options[:template]} report: #{e.message}"
+						exit(1)
+					end
 				end
+
+				failed_files = []
 
 				ARGV.each do |file|
 					begin
 						parse_file file
 
 					rescue Risu::Exceptions::InvalidDocument => id
-						puts "[!] #{id.message}"
+						puts "[!] #{id.message} - #{file}"
+						failed_files << file
 						next
 					rescue ActiveRecord::StatementInvalid
-						puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
-						exit
+						$stderr.puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
+						exit(1)
 					rescue => e
 						puts e.inspect
 						puts "[!] Error: #{file}"
+						failed_files << file
 						next
 					end
 				end
 
 				process_post_processing
+
+				unless failed_files.empty?
+					puts "[!] Failed to import #{failed_files.size} file(s), no data was imported from them: #{failed_files.join(', ')}"
+					exit(1)
+				end
 			end
 
 			# Preforms PostProcessing on the dataset
@@ -458,7 +483,7 @@ module Risu
 
 					puts "[*] Preforming Post Processing"
 
-					@postprocess_manager.registered_postprocesses.each do |p|
+					postprocess_manager.registered_postprocesses.each do |p|
 						#p = post.new
 						puts "\t[*] Running #{p.info[:description]}"
 						p.run()
@@ -481,18 +506,22 @@ module Risu
 					nessus_doc = Risu::Parsers::Nessus::NessusDocument.new file
 					nexpose_doc = Risu::Parsers::Nexpose::NexposeDocument.new file
 
-					if nessus_doc.valid? == true
-						nessus_doc.parse
+					# Import each file atomically: a malformed document or a database
+					# error part way through leaves the database unchanged.
+					ActiveRecord::Base.transaction do
+						if nessus_doc.valid? == true
+							nessus_doc.parse
 
-						puts "[*] Fixing IP Address field"
-						nessus_doc.fix_ips
-					elsif nexpose_doc.valid? == true
-						nexpose_doc.parse
+							puts "[*] Fixing IP Address field"
+							nessus_doc.fix_ips
+						elsif nexpose_doc.valid? == true
+							nexpose_doc.parse
 
-						puts "[*] Fixing IP Address field"
-						nexpose_doc.fix_ips
-					else
-						raise Risu::Exceptions::InvalidDocument, "[!] Invalid Document - #{file}"
+							puts "[*] Fixing IP Address field"
+							nexpose_doc.fix_ips
+						else
+							raise Risu::Exceptions::InvalidDocument, "[!] Invalid Document - #{file}"
+						end
 					end
 
 					printf "[*] Finished parsing %s. Parse took %.02f seconds\n", file, Time.now - tstart
@@ -500,6 +529,8 @@ module Risu
 				rescue Interrupt
 					puts "[!] Parse canceled!"
 					exit(1)
+				rescue Risu::Exceptions::InvalidDocument
+					raise
 				#rescue Mysql2::Error => m
 				#	if m.errno == 1146
 				#		puts "[!] Error: Tables were not created. Please run #{Risu::APP_NAME} --create-tables"

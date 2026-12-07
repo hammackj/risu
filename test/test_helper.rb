@@ -34,6 +34,13 @@ require 'tmpdir'
 
 require 'risu'
 
+# Load the packaged templates and post processors once up front. Several
+# tests inspect TemplateBase.possible_templates and
+# PostProcessBase.possible_postprocesses directly, and the CLI only loads
+# plugins on demand.
+Risu::Base::TemplateManager.new "risu/templates"
+Risu::Base::PostProcessManager.new "risu/parsers/nessus/postprocess"
+
 ActiveSupport::TestCase.test_order = :sorted
 
 def config_sqlite
@@ -165,6 +172,27 @@ def setup_test_database run_fixtures=true
 	rescue => e
 		puts "[!] #{e.message}\n#{e.backtrace}\n\n"
 	end
+end
+
+RISU_ROOT = File.expand_path('..', __dir__)
+RISU_BIN = File.join(RISU_ROOT, 'bin', 'risu')
+
+# Runs the real risu CLI in a subprocess, outside of the test environment
+# (RISU_TEST_ENV unset) with HOME pointed at +home+ so a developer's
+# ~/.risu/templates cannot influence the result.
+#
+# @return [Array(String, Process::Status)] combined output and exit status
+def run_risu(args, chdir:, home: chdir, env: {})
+	require 'open3'
+
+	full_env = {
+		'RISU_TEST_ENV' => nil,
+		'HOME' => home,
+		'BUNDLE_GEMFILE' => File.join(RISU_ROOT, 'Gemfile'),
+		'RUBYOPT' => nil
+	}.merge(env)
+
+	Open3.capture2e(full_env, RbConfig.ruby, RISU_BIN, *args, chdir: chdir)
 end
 
 def debug_console

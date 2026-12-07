@@ -35,6 +35,51 @@ module Risu
 				}
 			end
 
+			# Builds one inventory row per host.
+			#
+			# Severity counts and credential status are loaded for all hosts in
+			# two grouped queries rather than several queries per host.
+			#
+			# @return [Array<Array<String>>] IP, FQDN, OS, Auth, C, H, M, L per host
+			def inventory_rows
+				# Finding counts, consistent with the Item severity totals: active
+				# rollups are counted and the findings they replaced (severity -1)
+				# are not, so nothing is dropped or double counted.
+				counts = Item.where(:severity => [1, 2, 3, 4]).group(:host_id, :severity).count
+
+				# First Credentialed_Scan property per host
+				credentialed = {}
+				HostProperty.where(:name => "Credentialed_Scan").order(:id).pluck(:host_id, :value).each do |host_id, value|
+					credentialed[host_id] = value unless credentialed.key?(host_id)
+				end
+
+				Host.sorted.map do |host|
+					auth = if !credentialed.key?(host.id)
+						"-"
+					elsif credentialed[host.id] == "true"
+						"Y"
+					else
+						"N"
+					end
+
+					crit, high, med, low = [4, 3, 2, 1].map { |severity| counts.fetch([host.id, severity], 0) }
+
+					os = host.os || "Unknown"
+					os = os[0..35] + "..." if os.length > 38
+
+					[
+						host.ip || "N/A",
+						host.fqdn || "-",
+						os,
+						auth,
+						crit > 0 ? crit.to_s : "-",
+						high > 0 ? high.to_s : "-",
+						med > 0 ? med.to_s : "-",
+						low > 0 ? low.to_s : "-"
+					]
+				end
+			end
+
 			def render output
 				# Title page
 				text Report.classification.upcase, :align => :center
@@ -179,39 +224,7 @@ module Risu
 					7 => 25
 				}
 
-				inventory_data = []
-
-				Host.sorted.each do |host|
-					# Auth status
-					auth_prop = host.host_properties.where(:name => "Credentialed_Scan").first
-					auth = if auth_prop.nil?
-						"-"
-					elsif auth_prop.value == "true"
-						"Y"
-					else
-						"N"
-					end
-
-					# Finding counts
-					crit = host.items.where(:severity => 4, :rollup_finding => false).count
-					high = host.items.where(:severity => 3, :rollup_finding => false).count
-					med = host.items.where(:severity => 2, :rollup_finding => false).count
-					low = host.items.where(:severity => 1, :rollup_finding => false).count
-
-					os = host.os || "Unknown"
-					os = os[0..35] + "..." if os.length > 38
-
-					inventory_data << [
-						host.ip || "N/A",
-						host.fqdn || "-",
-						os,
-						auth,
-						crit > 0 ? crit.to_s : "-",
-						high > 0 ? high.to_s : "-",
-						med > 0 ? med.to_s : "-",
-						low > 0 ? low.to_s : "-"
-					]
-				end
+				inventory_data = inventory_rows
 
 				@output.table([headers] + inventory_data, :header => true, :column_widths => header_widths,
 					:width => page_width, :row_colors => ['ffffff', 'E5E5E5']) do

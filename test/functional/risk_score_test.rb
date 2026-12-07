@@ -73,21 +73,60 @@ class RiskScoreTest < ActiveSupport::TestCase
 		assert scored_plugins.count > 0, "Expected some plugins to have risk scores > 0 after run"
 	end
 
-	test "RiskScore should give higher score to exploitable plugins" do
-		# Set up a plugin as exploitable
-		plugin = Plugin.find_by_id(99998) # high plugin, exploit_available: true
-		plugin.update(:vuln_publication_date => "2020-01-01", :cvss_base_score => 8.0)
+	test "RiskScore should give a higher score to an exploitable plugin with otherwise identical inputs" do
+		today = Date.new(2026, 1, 1)
 
-		plugin2 = Plugin.find_by_id(99997) # medium plugin, exploit_available: false
-		plugin2.update(:vuln_publication_date => "2020-01-01", :cvss_base_score => 8.0)
+		exploitable = Plugin.find_by_id(99998)
+		exploitable.update!(:vuln_publication_date => "2025-01-01", :cvss_base_score => 8.0, :exploit_available => true)
 
-		instance = find_risk_score_processor.new
-		instance.run
+		other = Plugin.find_by_id(99997)
+		other.update!(:vuln_publication_date => "2025-01-01", :cvss_base_score => 8.0, :exploit_available => false)
+
+		find_risk_score_processor.new.calculate_item_risk_score(today)
 
 		item_exploitable = Item.where(:plugin_id => 99998).first
-		item_not_exploitable = Item.where(:plugin_id => 99997).first
+		item_other = Item.where(:plugin_id => 99997).first
 
-		assert item_exploitable.risk_score > 0, "Exploitable item should have a risk score"
-		assert item_not_exploitable.risk_score > 0, "Non-exploitable item should have a risk score"
+		assert_operator item_exploitable.risk_score, :>, item_other.risk_score
+	end
+
+	test "RiskScore.score follows the documented formula" do
+		klass = find_risk_score_processor
+		today = Date.new(2026, 1, 1)
+		plugin = Plugin.new(:cvss_base_score => 10.0, :vuln_publication_date => Date.new(2025, 1, 1), :exploit_available => false)
+
+		assert_in_delta 10.0 * 365 * 0.8, klass.score(plugin, today), 0.0001
+
+		plugin.exploit_available = true
+		assert_in_delta 10.0 * 365 * 0.8 * 1.5, klass.score(plugin, today), 0.0001
+	end
+
+	test "RiskScore.score uses one day for unknown or future publication dates and zero for missing CVSS" do
+		klass = find_risk_score_processor
+		today = Date.new(2026, 1, 1)
+
+		assert_in_delta 5.0 * 0.8, klass.score(Plugin.new(:cvss_base_score => 5.0), today), 0.0001
+		assert_in_delta 5.0 * 0.8, klass.score(Plugin.new(:cvss_base_score => 5.0, :vuln_publication_date => Date.new(2027, 1, 1)), today), 0.0001
+		assert_equal 0.0, klass.score(Plugin.new(:vuln_publication_date => Date.new(2025, 1, 1)), today)
+	end
+
+	test "RiskScore plugin and host scores are the sums of their item scores" do
+		find_risk_score_processor.new.run
+
+		Plugin.all.each do |plugin|
+			assert_equal Item.where(:plugin_id => plugin.id).sum(:risk_score), plugin.risk_score.to_i, "plugin #{plugin.id}"
+		end
+
+		Host.all.each do |host|
+			assert_equal Item.where(:host_id => host.id).sum(:risk_score), host.risk_score.to_i, "host #{host.id}"
+		end
+	end
+
+	test "RiskScore run handles plugins without items" do
+		Plugin.create!(:id => 990401, :plugin_name => "No findings")
+
+		find_risk_score_processor.new.run
+
+		assert_equal 0, Plugin.find(990401).risk_score
 	end
 end

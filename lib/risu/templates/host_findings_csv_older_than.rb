@@ -51,23 +51,23 @@ module Risu
 						end
 
 						host = Host.where(:id => item.host_id).first
+						next if host.nil?
 
-						solution = plugin.solution ? plugin.solution.gsub("\n", " ").gsub(",", ";") : ""
-                        vuln_publication_date = plugin.vuln_publication_date
+						vuln_publication_date = plugin.vuln_publication_date
+						mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
 
-                        date_older_than = is_older_than(vuln_publication_date)
-						
-						mac_address = String.new
-
-                        plugin_name = flatten item.plugin_name
-
-						if !host.mac.nil?
-							mac_address = host.mac.gsub("\n", " ").gsub(",", "")
-						else
-							mac_address = "FF:FF:FF:FF:FF:FF"
-						end
-
-						@output.text "#{host.ip}, #{host.fqdn}, #{host.netbios}, #{mac_address}, #{plugin_name}, #{plugin.risk_factor}, #{plugin.cvss_base_score}, #{solution}, #{vuln_publication_date}, #{date_older_than}"
+						@output.row [
+							host.ip,
+							host.fqdn,
+							host.netbios,
+							mac_address,
+							item.plugin_name,
+							plugin.risk_factor,
+							plugin.cvss_base_score,
+							plugin.solution,
+							vuln_publication_date&.to_s,
+							is_older_than(vuln_publication_date)&.to_s
+						]
 					end
 				end
 			end
@@ -87,22 +87,10 @@ module Risu
                 end
             end
 
-			# Flattens CVS output removing newlines and commas
-			def flatten text
-				if text.nil?
-					return nil
-				end
-
-				output = text.gsub("\n", " ")
-				output = output.gsub(",", ";")
-
-				return "'" + output + "'"
-			end
-
 			# TODO doc
 			#
 			def render output
-				@output.text "IP Address, FQDN, Netbios Name, MAC Address, Finding, Risk Factor, CVSS Base Score, Solution, Vulnerability Publication Date, Older than 3 Months"
+				@output.row ["IP Address", "FQDN", "Netbios Name", "MAC Address", "Finding", "Risk Factor", "CVSS Base Score", "Solution", "Vulnerability Publication Date", "Older than 3 Months"]
 				csv Plugin.critical_risks.order(cvss_base_score: :desc)
 				csv Plugin.high_risks.order(cvss_base_score: :desc)
                 csv Plugin.medium_risks.order(cvss_base_score: :desc)

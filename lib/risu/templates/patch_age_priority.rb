@@ -35,6 +35,58 @@ module Risu
 				}
 			end
 
+			# Collects the findings ranked by this report.
+			#
+			# Uses the original scanner findings (including those a rollup post
+			# processor replaced) so each vulnerability keeps its own plugin and
+			# publication date. Critical/high findings are always included,
+			# medium findings only when older than one year.
+			#
+			# @param today [Date] the date ages are measured from
+			#
+			# @return [Array<Hash>] :plugin, :days_old and :host_count per finding,
+			#   unsorted
+			def age_findings today = Date.today
+				findings = []
+
+				crit_high = Item.with_original_severity([3, 4])
+				medium = Item.with_original_severity(2)
+
+				host_counts = Item.with_original_severity([2, 3, 4]).group(:plugin_id).distinct.count(:host_id)
+
+				crit_high_ids = crit_high.distinct.pluck(:plugin_id)
+				medium_ids = medium.distinct.pluck(:plugin_id) - crit_high_ids
+
+				plugins = Plugin.where(:id => crit_high_ids + medium_ids).where.not(:vuln_publication_date => nil).index_by(&:id)
+
+				crit_high_ids.each do |plugin_id|
+					plugin = plugins[plugin_id]
+					next if plugin.nil?
+
+					findings << {
+						:plugin => plugin,
+						:days_old => (today - plugin.vuln_publication_date.to_date).to_i,
+						:host_count => host_counts.fetch(plugin_id, 0)
+					}
+				end
+
+				medium_ids.each do |plugin_id|
+					plugin = plugins[plugin_id]
+					next if plugin.nil?
+
+					days_old = (today - plugin.vuln_publication_date.to_date).to_i
+					next if days_old < 365 # Only include medium findings older than 1 year
+
+					findings << {
+						:plugin => plugin,
+						:days_old => days_old,
+						:host_count => host_counts.fetch(plugin_id, 0)
+					}
+				end
+
+				findings
+			end
+
 			def render output
 				# Title page
 				text Report.classification.upcase, :align => :center
@@ -72,42 +124,7 @@ module Risu
 					"should be prioritized alongside newly disclosed critical findings."
 				text "\n"
 
-				# Collect findings with vuln_publication_date
-				findings = []
-				today = Date.today
-
-				Item.where(:severity => [3, 4]).where(:rollup_finding => false).select("DISTINCT plugin_id").each do |item|
-					plugin = Plugin.find_by(:id => item.plugin_id)
-					next if plugin.nil?
-					next if plugin.vuln_publication_date.nil?
-
-					days_old = (today - plugin.vuln_publication_date.to_date).to_i
-					host_count = Item.where(:plugin_id => plugin.id).where("severity >= 0").map(&:host_id).uniq.size
-
-					findings << {
-						:plugin => plugin,
-						:days_old => days_old,
-						:host_count => host_count
-					}
-				end
-
-				# Also check medium findings with very old patch dates
-				Item.where(:severity => 2).where(:rollup_finding => false).select("DISTINCT plugin_id").each do |item|
-					plugin = Plugin.find_by(:id => item.plugin_id)
-					next if plugin.nil?
-					next if plugin.vuln_publication_date.nil?
-
-					days_old = (today - plugin.vuln_publication_date.to_date).to_i
-					next if days_old < 365 # Only include medium findings older than 1 year
-
-					host_count = Item.where(:plugin_id => plugin.id).where("severity >= 0").map(&:host_id).uniq.size
-
-					findings << {
-						:plugin => plugin,
-						:days_old => days_old,
-						:host_count => host_count
-					}
-				end
+				findings = age_findings
 
 				if findings.empty?
 					heading1 "Results"

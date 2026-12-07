@@ -55,24 +55,21 @@ module Risu
 						}
 					end
 
-					#
+					# Sets the configured severity on each matching finding. A finding
+					# that a rollup post processor already replaced (severity -1) stays
+					# hidden; only its original severity is changed, so the rollup
+					# is not duplicated by the finding reappearing.
 					def run
-						@plugins_to_severity.each do |k, v|
-							items = Item.where(:plugin_id => k)
-
-							if items.nil?
-								next
+						ActiveRecord::Base.transaction do
+							@plugins_to_severity.each do |plugin_id, severity|
+								Item.where(:plugin_id => plugin_id, :rollup_finding => [false, nil]).find_each do |item|
+									if item.severity == -1
+										item.update!(:real_severity => severity)
+									else
+										item.update!(:severity => severity)
+									end
+								end
 							end
-
-              items.each do |item|
-                if item.nil?
-                  next
-                end
-
-                item.severity = v
-		            item.save
-              end
-
 						end
 					end
 				end

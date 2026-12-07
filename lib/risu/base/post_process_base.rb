@@ -181,24 +181,41 @@ module Risu
 				plugin.save
 			end
 
-			# Creates a new rollup Item record associating a host with this post-processor's plugin.
+			# Creates or updates the rollup Item for a host.
+			#
+			# There is exactly one rollup item per host and rollup plugin, so
+			# running post processing again updates it rather than adding another.
+			# Duplicate rollup items left behind by earlier versions are removed.
 			#
 			# @param host_id [Integer] the database ID of the host
 			# @param severity [Integer] the severity level for the rollup finding
 			#
-			# @return [Boolean] result of the Item#save call
+			# @return [Item] the rollup item
 			def create_item host_id, severity
-				item = Item.new
+				existing = Item.where(:host_id => host_id, :plugin_id => @info[:plugin_id], :rollup_finding => true).order(:id).to_a
+				item = existing.shift || Item.new(:host_id => host_id, :plugin_id => @info[:plugin_id], :rollup_finding => true)
 
-					item.host_id = host_id
-					item.plugin_id = @info[:plugin_id]
-					item.plugin_output = nil
-					item.port = 0
-					item.severity = severity
-					item.plugin_name = @info[:item_name]
-					item.rollup_finding = true
+				Item.where(:id => existing.map(&:id)).delete_all unless existing.empty?
 
-				item.save
+				item.plugin_output = nil
+				item.port = 0
+				item.severity = severity
+				item.plugin_name = @info[:item_name]
+				item.save!
+
+				item
+			end
+
+			# The original (pre-rollup) severity of a finding.
+			#
+			# A finding that was already rolled up has severity -1 and keeps its
+			# original severity in real_severity.
+			#
+			# @param item [Item]
+			#
+			# @return [Integer, nil] the original severity
+			def self.original_severity item
+				item.severity == -1 ? item.real_severity : item.severity
 			end
 
 			# Checks whether any findings exist for this post-processor's constituent plugin IDs.
@@ -235,40 +252,42 @@ module Risu
 			# Executes the post-processor: creates the rollup plugin, downgrades original
 			# findings to severity -1, and creates consolidated rollup items per host.
 			#
+			# Safe to run repeatedly: findings that were already rolled up keep
+			# their original severity in real_severity, and each host keeps a
+			# single rollup item that is updated in place. Runs in a transaction so
+			# a failure part way through leaves the data unchanged.
+			#
 			# @return [void]
 			def run
 				if !has_findings()
 					return
 				end
 
-				# If this is a "roll up" post-process, create a plugin
-				if Plugin.where(:id => @info[:plugin_ids]).count > 0
-					create_plugin()
-				end
-
-				Host.all.each do |host|
-					if !has_host_findings(host.id)
-						next
+				ActiveRecord::Base.transaction do
+					# If this is a "roll up" post-process, create a plugin
+					if Plugin.where(:id => @info[:plugin_ids]).count > 0
+						create_plugin()
 					end
 
-					# Track severity per host so the rollup item reflects this host's
-					# findings only, rather than accumulating across earlier hosts.
-					finding_severity = 0
+					findings = Item.where(:plugin_id => @info[:plugin_ids], :rollup_finding => [false, nil])
 
-					# Downgrade this host's Nessus findings to -1, to replace with rollup
-					@info[:plugin_ids].each do |plugin_id|
-						Item.where(:plugin_id => plugin_id, :host_id => host.id).each do |item|
+					findings.group_by(&:host_id).each do |host_id, items|
+						# Track severity per host so the rollup item reflects this host's
+						# findings only, rather than accumulating across earlier hosts.
+						finding_severity = 0
 
-							severity = item.severity
-							item.real_severity = severity
-							item.severity = -1
-							item.save
+						# Downgrade this host's Nessus findings to -1, to replace with rollup
+						items.each do |item|
+							severity = PostProcessBase.original_severity(item)
+							next if severity.nil?
+
+							item.update!(:real_severity => severity, :severity => -1)
 
 							finding_severity = calculate_severity(finding_severity, severity)
 						end
-					end
 
-					create_item(host.id, finding_severity)
+						create_item(host_id, finding_severity)
+					end
 				end
 			end
 		end

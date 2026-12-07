@@ -36,6 +36,23 @@ module Risu
 				}
 			end
 
+			# Builds one row per host: name, total, critical, high, medium, low and
+			# info counts. All counts come from one grouped query.
+			#
+			# @return [Array<Array>] the table rows
+			def summary_rows
+				counts = Item.risks.group(:host_id, :severity).count
+
+				Host.sorted.map do |host|
+					by_severity = [4, 3, 2, 1, 0].map { |severity| counts.fetch([host.id, severity], 0) }
+
+					host_name = host.name
+					host_name = "#{host.name} (#{host.netbios})" if !host.netbios.nil?
+
+					[host_name, by_severity.sum] + by_severity
+				end
+			end
+
 			#
 			#
 			def render output
@@ -52,34 +69,10 @@ module Risu
 				@output.text "#{Report.scan_date}"
 				@output.text "\n"
 
-				results = Array.new
-
 				headers = ["Hostname", "Total", "Critical", "High", "Medium", "Low", "Info"]
 				header_widths = {0 => 230, 1 => 46, 2 => 46, 3 => 46, 4 => 47, 5 => 46, 6 => 46}
 
-				Host.sorted.each do |host|
-					row = Array.new
-
-					total  = Item.risks.where(:host_id => host.id).count
-					crit = Item.critical_risks.where(:host_id => host.id).count
-					high = Item.high_risks.where(:host_id => host.id).count
-					medium = Item.medium_risks.where(:host_id => host.id).count
-					low = Item.low_risks.where(:host_id => host.id).count
-					info = Item.info_risks.where(:host_id => host.id).count
-
-					host_name = host.name
-					host_name = "#{host.name} (#{host.netbios})" if !host.netbios.nil?
-
-					row.push(host_name)
-					row.push(total)
-					row.push(crit)
-					row.push(high)
-					row.push(medium)
-					row.push(low)
-					row.push(info)
-
-					results.push(row)
-				end
+				results = summary_rows
 
 				output.table([headers] + results, :header => true, :column_widths => header_widths, :row_colors => ['ffffff', 'E5E5E5']) do
 					row(0).style(:font_style => :bold, :background_color => 'D0D0D0')

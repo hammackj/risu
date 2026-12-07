@@ -68,16 +68,15 @@ module Risu
 							t.page_count = 1
 							t.render(output) unless t.nil?
 						end
+					else
+						raise ArgumentError, "Template '#{template}' has unsupported renderer #{t.template_info[:renderer].inspect}"
 					end
 				rescue => e
 					STDERR.puts "Templater Error: #{e.message} \n #{e.backtrace.join("\n\t")}\n"
 
-					# Re-raise while testing so template errors surface as test
-					# failures. In the real CLI we log and continue so a single bad
-					# template doesn't abort the whole report run. (Restores the
-					# original `raise unless Rails.env.production?` behavior that was
-					# lost when Rails was removed.)
-					raise if ENV["RISU_TEST_ENV"]
+					# Always propagate, so callers (and the CLI exit status) see that
+					# the report was not generated.
+					raise
 				end
 			end
 		end

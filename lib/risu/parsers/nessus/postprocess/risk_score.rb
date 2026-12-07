@@ -34,65 +34,76 @@ module Risu
 						}						
 					end
 
-					# Calculates the RiskScore for a Item which is == to the Plugin's
-					# RiskScore
+					# Weight per CVSS point per day of public exposure
+					DAY_WEIGHT = 0.8
+
+					# Multiplier for findings with a public exploit. A larger risk
+					# score means a higher risk (reports sort it descending), so
+					# exploitable findings are weighted up; others use 1.0.
+					EXPLOITABLE_FACTOR = 1.5
+
+					# Risk score of a single finding:
 					#
-					def calculate_item_risk_score
-						Item.all.each do |item|
-							plugin = Plugin.where(:id => item.plugin_id).first
+					#   cvss_base_score * days_public * DAY_WEIGHT * exploit_factor
+					#
+					# where days_public is the number of days since the vulnerability
+					# was published (1 if unknown or in the future), cvss_base_score is
+					# 0 when the plugin has none, and exploit_factor is
+					# EXPLOITABLE_FACTOR when an exploit is available, otherwise 1.0.
+					#
+					# @param plugin [Plugin]
+					# @param today [Date]
+					#
+					# @return [Float]
+					def self.score plugin, today = Date.today
+						cvss_base_score = plugin.cvss_base_score.to_f
 
-							risk_score = 0.0
-							cvss_base_score = plugin.cvss_base_score.to_f || 1.0
-							vuln_publication_date = plugin.vuln_publication_date
+						days_public = 1
+						days_public = [(today - plugin.vuln_publication_date.to_date).to_i, 1].max unless plugin.vuln_publication_date.nil?
 
-							vuln_pub_days = 1
-							vuln_pub_days = (DateTime.now.to_date - vuln_publication_date.to_date).to_i if !vuln_publication_date.nil?
+						exploit_factor = plugin.exploit_available? ? EXPLOITABLE_FACTOR : 1.0
 
-							exploitable = plugin.exploit_available
-							exploitable_factor = 1
+						cvss_base_score * days_public * DAY_WEIGHT * exploit_factor
+					end
 
-							if exploitable == "true"
-								exploitable_factor = 0.6
-							end
+					# Calculates the RiskScore for each Item, which is the RiskScore
+					# of its Plugin, see .score
+					#
+					# @param today [Date]
+					def calculate_item_risk_score today = Date.today
+						plugin_scores = Plugin.all.to_h { |plugin| [plugin.id, RiskScore.score(plugin, today)] }
 
-							risk_score = (cvss_base_score * vuln_pub_days * 0.8) * exploitable_factor
-
-							item.risk_score = risk_score
-							item.save
+						Item.find_each do |item|
+							item.update!(:risk_score => plugin_scores.fetch(item.plugin_id, 0.0))
 						end
 					end
 
-					#
+					# A Plugin's RiskScore is the sum of its Items' RiskScores
 					def calculate_plugin_risk_score
-						Plugin.all.each do |plugin|
-							items = Item.where(:plugin_id => plugin.id).to_a
+						sums = Item.group(:plugin_id).sum(:risk_score)
 
-							plugin.risk_score = items.first.risk_score * items.count
-							plugin.save
+						Plugin.find_each do |plugin|
+							plugin.update!(:risk_score => sums.fetch(plugin.id, 0))
 						end
 					end
 
-					#
+					# A Host's RiskScore is the sum of its Items' RiskScores
 					def calculate_host_risk_score
-						Host.all.each do |host|
-							risk_score = 0.0
+						sums = Item.group(:host_id).sum(:risk_score)
 
-							host.items.to_a.each do |item|
-								risk_score = risk_score + item.risk_score
-							end
-
-							#@TODO weighting goes here
-
-							host.risk_score = risk_score
-							host.save
+						#@TODO weighting goes here
+						Host.find_each do |host|
+							host.update!(:risk_score => sums.fetch(host.id, 0))
 						end
 					end
 
 					#
 					def run
-						calculate_item_risk_score()
-						calculate_plugin_risk_score()
-						calculate_host_risk_score()
+						ActiveRecord::Base.transaction do
+							calculate_item_risk_score()
+							calculate_plugin_risk_score()
+							calculate_host_risk_score()
+						end
 					end
 				end
 			end
