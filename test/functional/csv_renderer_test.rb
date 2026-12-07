@@ -81,4 +81,67 @@ class CSVRendererTest < ActiveSupport::TestCase
 
 		assert_equal "implicit\n", File.read(@path)
 	end
+
+	def mode
+		File.stat(@path).mode & 0777
+	end
+
+	def with_umask(mask)
+		old = File.umask(mask)
+		yield
+	ensure
+		File.umask(old)
+	end
+
+	[0600, 0640].each do |existing_mode|
+		test "regenerating keeps an existing report's #{format('%04o', existing_mode)} permissions" do
+			with_umask(0022) do
+				generate(["old"])
+				File.chmod(existing_mode, @path)
+
+				generate(["new"])
+
+				assert_equal "new\n", File.read(@path)
+				assert_equal existing_mode, mode
+			end
+		end
+	end
+
+	test "a failed render keeps the previous report's content and permissions" do
+		with_umask(0022) do
+			generate(["old"])
+			File.chmod(0600, @path)
+
+			assert_raises(RuntimeError) do
+				Risu::Renderers::CSVRenderer.generate(@path) { raise "simulated render failure" }
+			end
+
+			assert_equal "old\n", File.read(@path)
+			assert_equal 0600, mode
+		end
+	end
+
+	test "a new report gets the usual permissions for a new file" do
+		with_umask(0027) do
+			generate(["new"])
+
+			assert_equal 0640, mode
+		end
+	end
+
+	test "the report is not readable by others while it is being written" do
+		with_umask(0022) do
+			seen = nil
+			dir = @dir
+
+			# The block runs inside the renderer, so use locals, not ivars.
+			Risu::Renderers::CSVRenderer.generate(@path) do |output|
+				output.text "row"
+				tmp = Dir.children(dir).find { |name| name.end_with?(".tmp") }
+				seen = File.stat(File.join(dir, tmp)).mode & 0777
+			end
+
+			assert_equal 0600, seen
+		end
+	end
 end

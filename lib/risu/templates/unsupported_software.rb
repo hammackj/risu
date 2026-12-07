@@ -35,22 +35,78 @@ module Risu
 				}
 			end
 
-			# Plugin IDs flagged as unsupported/end-of-life that have actual findings.
-			#
-			# Combines plugins flagged unsupported_by_vendor with those whose name
-			# indicates an unsupported / SEoL detection, then keeps only those with
-			# at least one non-informational finding.
-			#
-			# @return [Array<Integer>] matching plugin IDs
-			def active_plugins
-				unsupported_plugins = Plugin.where(:unsupported_by_vendor => true)
-				name_match = Plugin.where("plugin_name LIKE '%Unsupported%' OR plugin_name LIKE '%SEoL%'")
+			# Original severities included in the report: every scanner finding,
+			# whether or not a rollup post processor has since replaced it.
+			SEVERITIES = [0, 1, 2, 3, 4].freeze
 
-				all_plugin_ids = (unsupported_plugins.pluck(:id) + name_match.pluck(:id)).uniq
+			# Generic "unsupported operating system" detections, mapped to the
+			# plugin names that identify a specific release of the same operating
+			# system. On a host where a matching specific detection fired, the
+			# generic one adds nothing and is left out. Any other unsupported
+			# product on the host (an application, or an operating system that
+			# is not listed here) is unrelated, so the generic detection stays.
+			#
+			# 33850  - Unix Operating System Unsupported Version Detection
+			# 108797 - Microsoft Windows Unsupported Version Detection
+			OS_REFINEMENTS = {
+				33850 => /\A(?:VMware ESXi|CentOS|Red Hat Enterprise Linux|Ubuntu|Debian|SUSE|openSUSE|Fedora|Oracle Linux|Amazon Linux|AlmaLinux|Rocky Linux|Scientific Linux|Gentoo|Slackware|Linux Mint|FreeBSD|OpenBSD|NetBSD|(?:Oracle )?Solaris|(?:IBM )?AIX|HP-UX|macOS|Mac OS X|OS X)\b/i,
+				108797 => /\A(?:Microsoft )?Windows (?:Server|XP|Vista|NT|\d)/i
+			}.freeze
 
-				all_plugin_ids.select do |pid|
-					Item.where(:plugin_id => pid).where("severity >= 0").count > 0
+			# Findings used as evidence of unsupported software.
+			#
+			# Uses each finding's original severity, so findings that a rollup
+			# replaced (severity -1) are still reported under their own plugin.
+			#
+			# @return [ActiveRecord::Relation]
+			def evidence
+				Item.with_original_severity(SEVERITIES)
+			end
+
+			# Plugins flagged unsupported_by_vendor, or whose name indicates an
+			# unsupported / SEoL detection.
+			#
+			# @return [Array<Integer>] plugin IDs
+			def candidate_plugin_ids
+				flagged = Plugin.where(:unsupported_by_vendor => true).pluck(:id)
+				named = Plugin.where("plugin_name LIKE '%Unsupported%' OR plugin_name LIKE '%SEoL%'").pluck(:id)
+
+				(flagged + named).uniq
+			end
+
+			# Affected hosts for every unsupported software plugin with findings.
+			#
+			# A generic OS detection is dropped from hosts where a specific
+			# detection of the same operating system (see OS_REFINEMENTS) fired,
+			# and dropped entirely when no hosts remain.
+			#
+			# @return [Hash{Integer => Array<Integer>}] plugin ID => sorted host IDs
+			def plugin_host_map
+				map = Hash.new { |h, k| h[k] = [] }
+
+				evidence.where(:plugin_id => candidate_plugin_ids).distinct.pluck(:plugin_id, :host_id).each do |plugin_id, host_id|
+					map[plugin_id] << host_id
 				end
+
+				names = Plugin.where(:id => map.keys).pluck(:id, :plugin_name).to_h
+
+				OS_REFINEMENTS.each do |generic_id, pattern|
+					next unless map.key?(generic_id)
+
+					refinements = map.keys.select { |pid| pid != generic_id && names[pid].to_s.match?(pattern) }
+					map[generic_id] -= refinements.flat_map { |pid| map[pid] }
+					map.delete(generic_id) if map[generic_id].empty?
+				end
+
+				map.default_proc = nil
+				map.transform_values(&:sort).sort.to_h
+			end
+
+			# Plugin IDs of the unsupported software reported.
+			#
+			# @return [Array<Integer>]
+			def active_plugins
+				plugin_host_map.keys
 			end
 
 			# Skip the report entirely when no unsupported software was detected, so
@@ -77,7 +133,7 @@ module Risu
 				end
 				@output.font_size(10) do
 					@output.text "\n\n"
-					@output.text Report.scan_date.strftime('%B %d, %Y'), :align => :left
+					@output.text Report.scan_date_text('%B %d, %Y'), :align => :left
 				end
 
 				new_page
@@ -95,27 +151,8 @@ module Risu
 					"the organization's patch management and lifecycle planning."
 				text "\n"
 
-				active_plugins = self.active_plugins
-
-				# Deduplicate: suppress generic OS detections when a more specific plugin covers the same host
-				plugin_host_map = {}
-				active_plugins.each do |pid|
-					plugin_host_map[pid] = Item.where(:plugin_id => pid).where("severity >= 0").pluck(:host_id).uniq
-				end
-
-				# Generic OS detection plugin IDs:
-				# 33850 - Unix Operating System Unsupported Version Detection
-				# 108797 - Microsoft Windows Unsupported Version Detection
-				generic_plugin_ids = [33850, 108797]
-
-				generic_pids = active_plugins & generic_plugin_ids
-
-				generic_pids.each do |gpid|
-					specific_host_ids = (active_plugins - [gpid]).flat_map { |pid| plugin_host_map[pid] || [] }.uniq
-					plugin_host_map[gpid] = plugin_host_map[gpid] - specific_host_ids
-				end
-
-				active_plugins.reject! { |pid| generic_pids.include?(pid) && plugin_host_map[pid].empty? }
+				plugin_host_map = self.plugin_host_map
+				active_plugins = plugin_host_map.keys
 
 				# Summary table
 				heading1 "Summary"

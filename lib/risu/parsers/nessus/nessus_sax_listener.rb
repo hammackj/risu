@@ -418,6 +418,8 @@ module Risu
 						:canvas_package => @vals["canvas_package"],
 						:exploit_framework_exploithub => @vals["exploit_framework_exploithub"],
 						:exploithub_sku => @vals["exploithub_sku"],
+						:exploit_framework_d2_elliot => @vals["exploit_framework_d2_elliot"],
+						:d2_elliot_name => @vals["d2_elliot_name"],
 						:stig_severity => @vals["stig_severity"],
 						:fname => @vals["fname"],
 						:always_run => @vals["always_run"],

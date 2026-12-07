@@ -63,7 +63,7 @@ module Risu
 					output.text "#{Report.author}", :align => :center
 					output.text "#{Report.company}", :align => :center
 					output.text "\n"
-					output.text "#{Report.scan_date}", :align => :center
+					output.text Report.scan_date_text, :align => :center
 					output.text "\n"
 				end
 
@@ -74,7 +74,7 @@ module Risu
 				output.font_size(18) { output.text "Executive Summary Report", :align => :center }
 				output.text "\n"
 
-				output.text "This report contains the results of a security audit performed on #{Report.scan_date}. It contains confidential information about the state of your network. Access to this information by unauthorized personnel may allow them to compromise your network.\n"
+				output.text "This report contains the results of a security audit performed on #{Report.scan_date_text(unknown: "an unknown date")}. It contains confidential information about the state of your network. Access to this information by unauthorized personnel may allow them to compromise your network.\n"
 				output.text "\n"
 
 				output.text "The periodic assessment of risk to company assets resulting from the operation of an information system is an important activity required by various audit standards.	 #{Report.company} prepared this Security Assessment Report and it summarizes the risks associated with the vulnerabilities identified during the systems Vulnerability Assessment, audits and any other risk assessment activities.	All results were analyzed to provide an assessment of the management, operational and technical controls implemented to protect the confidentiality, integrity and availability of the system.\n"

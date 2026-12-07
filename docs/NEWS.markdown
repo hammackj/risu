@@ -1,5 +1,29 @@
 # News
 
+# Unreleased
+
+## Performance
+
+- Rollup post processing works on the severity columns in SQL instead of loading every matching finding. Memory use no longer grows with the size of the findings' plugin output, and each rollup runs a handful of queries instead of one update per finding.
+
+## Fixes
+
+- The `top_25` report labels a finding exploitable from `exploit_available` instead of the descriptive `exploitability_ease` text, which rollups do not have. Exploitable rollups were shown as "No". The text is used only when `exploit_available` is unknown. New `Plugin#exploitable?` applies this rule.
+- Exploit framework flags are read and written consistently. The columns are strings, and a value of `"false"` used to count as set, so the exploitability matrix and `exploitablity_summary` listed frameworks the scanner said were unavailable. Rollups stored their flags as `"t"`, which `actively_exploited` did not recognize, so it showed "N/A". Flags are now stored as `"true"` or `"false"`, and values written by older versions (`"t"` / `"f"`) are read correctly. Rollups recompute every flag, including `exploit_available`, `in_the_news` and `exploited_by_malware`, on each run, so a flag removed from the source plugins is cleared. The D2 Elliot flag and name are now stored on import. New helpers: `Plugin#exploit_frameworks`, `Plugin#exploit_framework?` and `Plugin.with_exploit_framework`.
+- CSV exports and the findings summary reports use each host's own severity. A rollup can be Critical on one host and Medium on another, but `host_findings_csv` and `host_findings_csv_older_than` labeled every host with the rollup plugin's overall risk factor. `findings_summary` and `findings_summary_with_pluginid` listed the rollup under each severity with its total count across all severities. CSV rows are now ordered by severity, CVSS score, plugin and host address, and a finding reported on several ports of a host appears once with the highest severity. New `Item.host_findings` returns these rows.
+- Reports no longer fail with `comparison of Host with Host failed` when a scan has both IPv4 and IPv6 hosts. `Host.sorted` now lists IPv4 hosts first and then IPv6 hosts, each in numeric order. Addresses that cannot be parsed come last instead of raising.
+- Reports no longer crash with `NoMethodError` when the scan start time is unknown (an empty database, or a scan imported without `HOST_START`). `Report.scan_date` now returns `nil` in that case, and the new `Report.scan_date_text(format = nil, unknown: "Unknown")` gives display text. Templates show "Unknown" instead of inventing a date. Custom templates that call `Report.scan_date.strftime` should switch to `Report.scan_date_text(format)`.
+- When a report is skipped because there is no matching data (for example `unsupported_software` after everything was remediated), a report left at the same output path by an earlier run is removed, so it cannot be mistaken for the current result. `Templater#generate` returns `:generated` or `:skipped`. A render that fails still keeps the previous report.
+- Regenerating a CSV report keeps the existing file's permissions (and its group, where allowed). Since 1.9.0 a report restricted to `0600` became readable by other users (`0644` with the usual umask) when it was regenerated. New reports still get the normal permissions for a new file, and a report is owner-only while it is being written.
+- Microsoft Teams findings 144813, 175408 and 179635 are rolled up only by the Teams rollup. They were also listed in the Windows and Office rollups, so a single Teams finding produced two active rollups and was counted twice.
+- The `unsupported_software` report no longer hides the generic Windows or Unix "unsupported operating system" finding because an unrelated product on the same host is unsupported. The generic finding is now replaced only by a detection of a specific release of the same operating system (for example "Microsoft Windows Server 2008 Unsupported" or "VMware ESXi 6.5 Unsupported").
+- The `unsupported_software` report now includes unsupported products whose findings a rollup post processor replaced. After `--post-process`, products such as unsupported Java used to disappear from the report because their findings were hidden behind a generic patch rollup. The report now selects findings by their original severity and lists them under their own plugin.
+- A single command that imports scans and renders a report (`risu -t TEMPLATE -o FILE scan.nessus`) now imports and post processes the scans before rendering. The report used to be generated from the database as it was before the import, so a fresh database produced an empty report. If any file fails to import, no report is written and the CLI exits non-zero. An unknown template name is rejected before anything is imported. A file that crashes the importer no longer stops the remaining files from being imported, and an import into a database without tables again says to run `--create-tables`.
+
+## Removed
+
+- The unfinished Nexpose Simple XML parser is removed. It imported hosts but silently dropped every vulnerability, so a Nexpose scan looked like a clean assessment, and service fingerprints overwrote the host OS. Nexpose files are now rejected as invalid documents.
+
 # 1.9.0 (December 2026)
 
 ## Upgrade Notes

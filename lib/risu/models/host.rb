@@ -31,21 +31,28 @@ module Risu
 
 			class << self
 
-				# Sorts all of the hosts where the ip address is not null
+				# Hosts with an IP address, in numeric address order: IPv4 hosts
+				# first, then IPv6, then any whose address cannot be parsed (by
+				# their text).
 				#
-				# @return [Array] With all the Ip's in sorted order
+				# @return [Array<Host>]
 				def sorted
-					hosts = Host.where("ip is not NULL").order("ip").to_a
+					Host.where.not(:ip => nil).to_a.sort_by { |host| ip_sort_key(host.ip, host.id) }
+				end
 
-					#Sort the ips in natural order.
-					hosts.sort! do |a,b|
-						ip1 = IPAddr.new a.ip
-						ip2 = IPAddr.new b.ip
-
-						ip1 <=> ip2
-					end
-
-					return hosts
+				# Sort key that gives a total order over IPv4, IPv6 and unparsable
+				# addresses. IPAddr itself cannot compare addresses of different
+				# families.
+				#
+				# @param ip [String] the address text
+				# @param tiebreak [Integer, nil] orders hosts with the same address
+				#
+				# @return [Array]
+				def ip_sort_key ip, tiebreak = nil
+					address = IPAddr.new(ip.to_s.strip)
+					[address.ipv4? ? 0 : 1, address.to_i, ip.to_s, tiebreak.to_i]
+				rescue IPAddr::Error
+					[2, 0, ip.to_s, tiebreak.to_i]
 				end
 
 				# Generates a list of hosts from the database

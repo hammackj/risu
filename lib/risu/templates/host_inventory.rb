@@ -97,7 +97,7 @@ module Risu
 				end
 				@output.font_size(10) do
 					@output.text "\n\n"
-					@output.text Report.scan_date.strftime('%B %d, %Y'), :align => :left
+					@output.text Report.scan_date_text('%B %d, %Y'), :align => :left
 				end
 
 				new_page
@@ -122,7 +122,7 @@ module Risu
 					["Total Hosts Discovered", total.to_s],
 					["Authenticated Hosts", auth_count["auth"].to_s],
 					["Unauthenticated Hosts", auth_count["unauth"].to_s],
-					["Scan Date", Report.scan_date.strftime('%B %d, %Y')]
+					["Scan Date", Report.scan_date_text('%B %d, %Y')]
 				]
 
 				@output.table([["Metric", "Value"]] + summary_stats, :header => true,

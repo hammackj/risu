@@ -30,6 +30,95 @@ module Risu
 			has_many :references
 			has_many :individual_plugin_selections
 
+			# Exploit framework flag columns and the framework each one names.
+			#
+			# The columns are strings for compatibility with existing databases.
+			# Values are stored as "true" or "false" (nil when the scan did not
+			# say); read them with #exploit_framework?, #exploit_frameworks or the
+			# generated predicates such as #exploit_framework_metasploit?, never
+			# by truthiness, since the string "false" is truthy. Databases written
+			# by older versions may contain "t" / "f", which are read correctly.
+			EXPLOIT_FRAMEWORKS = {
+				:exploit_framework_metasploit => "Metasploit",
+				:exploit_framework_core => "Core Impact",
+				:exploit_framework_canvas => "CANVAS",
+				:exploit_framework_exploithub => "ExploitHub",
+				:exploit_framework_d2_elliot => "D2 Elliot"
+			}.freeze
+
+			# Stored values that mean a framework flag is set.
+			TRUE_FLAG_VALUES = ["true", "t", "1", "yes", "y"].freeze
+
+			# Interprets a stored flag value.
+			#
+			# @param value [String, Boolean, nil]
+			#
+			# @return [Boolean] true only for a value that means true
+			def self.flag_true? value
+				value == true || TRUE_FLAG_VALUES.include?(value.to_s.strip.downcase)
+			end
+
+			# The canonical stored form of a flag value.
+			#
+			# @param value [String, Boolean, nil]
+			#
+			# @return [String, nil] "true", "false", or nil for nil / blank
+			def self.normalize_flag value
+				return nil if value.nil? || value.to_s.strip.empty?
+
+				flag_true?(value) ? "true" : "false"
+			end
+
+			# Plugins whose +attribute+ flag is set, including legacy spellings.
+			#
+			# @param attribute [Symbol] one of EXPLOIT_FRAMEWORKS' keys
+			#
+			# @return [ActiveRecord::Relation]
+			def self.with_exploit_framework attribute
+				raise ArgumentError, "unknown exploit framework flag #{attribute}" unless EXPLOIT_FRAMEWORKS.key?(attribute.to_sym)
+
+				where("LOWER(TRIM(plugins.#{attribute})) IN (?)", TRUE_FLAG_VALUES)
+			end
+
+			EXPLOIT_FRAMEWORKS.each_key do |attribute|
+				define_method("#{attribute}=") do |value|
+					write_attribute(attribute, Plugin.normalize_flag(value))
+				end
+
+				define_method("#{attribute}?") do
+					Plugin.flag_true?(read_attribute(attribute))
+				end
+			end
+
+			# Whether the plugin's +attribute+ exploit framework flag is set.
+			#
+			# @param attribute [Symbol] one of EXPLOIT_FRAMEWORKS' keys
+			#
+			# @return [Boolean]
+			def exploit_framework? attribute
+				Plugin.flag_true?(read_attribute(attribute))
+			end
+
+			# Names of the exploit frameworks flagged for this plugin.
+			#
+			# @return [Array<String>] in EXPLOIT_FRAMEWORKS order
+			def exploit_frameworks
+				EXPLOIT_FRAMEWORKS.filter_map { |attribute, name| name if exploit_framework?(attribute) }
+			end
+
+			# Whether a public exploit is known for the plugin's vulnerability.
+			#
+			# exploit_available is the source of truth; rollups copy it from
+			# their source plugins. When it is unknown (nil), Nessus's descriptive
+			# exploitability_ease text is used instead.
+			#
+			# @return [Boolean]
+			def exploitable?
+				return exploit_available == true unless exploit_available.nil?
+
+				exploitability_ease.to_s.strip.casecmp?("Exploits are available")
+			end
+
 			# Sets the CVSS base score, converting the value to a float before storage
 			#
 			# @param cvss_base_score [String, Numeric] the CVSS base score to store

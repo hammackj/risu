@@ -129,36 +129,16 @@ module Risu
 					end
 				end
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_available => true).count > 0
-					plugin.exploit_available = true
-				end
+				# Recompute every flag on each run, so a flag that is no longer set
+				# on any source plugin is cleared on the rollup too.
+				sources = Plugin.where(:id => @info[:plugin_ids])
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_core => "true").count > 0
-					plugin.exploit_framework_core = true
-				end
+				plugin.exploit_available = sources.where(:exploit_available => true).exists?
+				plugin.in_the_news = sources.where(:in_the_news => true).exists?
+				plugin.exploited_by_malware = sources.where(:exploited_by_malware => true).exists?
 
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_metasploit => "true").count > 0
-					plugin.exploit_framework_metasploit = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_canvas => "true").count > 0
-					plugin.exploit_framework_canvas = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_exploithub => "true").count > 0
-					plugin.exploit_framework_exploithub = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploit_framework_d2_elliot => "true").count > 0
-					plugin.exploit_framework_d2_elliot = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :in_the_news => true).count > 0
-					plugin.in_the_news = true
-				end
-
-				if Plugin.where(:id => @info[:plugin_ids], :exploited_by_malware => "true").count > 0
-					plugin.exploited_by_malware = true
+				Plugin::EXPLOIT_FRAMEWORKS.each_key do |attribute|
+					plugin.send("#{attribute}=", sources.with_exploit_framework(attribute).exists?)
 				end
 
 				["Critical", "High", "Medium", "Low", "Info"].each do |risk|
@@ -255,7 +235,9 @@ module Risu
 			# Safe to run repeatedly: findings that were already rolled up keep
 			# their original severity in real_severity, and each host keeps a
 			# single rollup item that is updated in place. Runs in a transaction so
-			# a failure part way through leaves the data unchanged.
+			# a failure part way through leaves the data unchanged. Findings are
+			# updated in SQL and never loaded, so memory use does not grow with
+			# the size of their plugin output.
 			#
 			# @return [void]
 			def run
@@ -271,22 +253,24 @@ module Risu
 
 					findings = Item.where(:plugin_id => @info[:plugin_ids], :rollup_finding => [false, nil])
 
-					findings.group_by(&:host_id).each do |host_id, items|
-						# Track severity per host so the rollup item reflects this host's
-						# findings only, rather than accumulating across earlier hosts.
-						finding_severity = 0
+					# Work in SQL on the severity columns only: findings can carry
+					# large plugin output and compliance text that a rollup never
+					# needs, so no finding is loaded into memory.
+					#
+					# Each host's rollup gets the highest original severity of its
+					# findings. A finding that was already rolled up keeps its
+					# original severity in real_severity.
+					original = Arel.sql("CASE WHEN items.severity = -1 THEN items.real_severity ELSE items.severity END")
+					host_severities = findings.group(:host_id).maximum(original)
 
-						# Downgrade this host's Nessus findings to -1, to replace with rollup
-						items.each do |item|
-							severity = PostProcessBase.original_severity(item)
-							next if severity.nil?
+					# Hide the findings behind the rollup, keeping their original
+					# severity. The assignments are listed so that both SQLite (which
+					# reads the old row) and MySQL (which applies them left to right)
+					# copy the severity before replacing it.
+					findings.where.not(:severity => -1).update_all("real_severity = severity, severity = -1")
 
-							item.update!(:real_severity => severity, :severity => -1)
-
-							finding_severity = calculate_severity(finding_severity, severity)
-						end
-
-						create_item(host_id, finding_severity)
+					host_severities.each do |host_id, severity|
+						create_item(host_id, severity || 0)
 					end
 				end
 			end

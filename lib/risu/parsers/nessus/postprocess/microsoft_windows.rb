@@ -1547,7 +1547,6 @@ module Risu
 176328, #HIGH, Windows Kerberos Elevation of Privilege Vulnerability (CVE-2022-37967) (November 2022)
 182865, #CRITICAL, KB5031361: Windows 10 version 1809 / Windows Server 2019 Security Update (October 2023)
 182854, #CRITICAL, KB5031356: Windows 10 Version 21H2 / Windows 10 Version 22H2 Security Update (October 2023)
-144813, #MEDIUM, Microsoft Teams < 1.3.0.13000 Remote Code Execution
 175373, #CRITICAL, Microsoft Message Queuing RCE (CVE-2023-21554
 200349, #CRITICAL, KB5039217: Windows 10 version 1809 / Windows Server 2019 Security Update (June 2024)
 200351, #CRITICAL, KB5039214: Windows 10 Version 1607 / Windows Server 2016 Security Update (June 2024)

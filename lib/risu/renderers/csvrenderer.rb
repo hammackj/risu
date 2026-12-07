@@ -58,9 +58,7 @@ module Risu
 					@io.fsync
 					@io.close
 
-					# Tempfile creates the file 0600, give the report the usual
-					# permissions for a newly created file.
-					File.chmod(0666 & ~File.umask, tmp.path)
+					apply_permissions(tmp.path, output_file)
 					File.rename(tmp.path, output_file)
 				rescue Exception
 					@io.close unless @io.closed?
@@ -70,6 +68,34 @@ module Risu
 					@io = nil
 				end
 			end
+
+			# Gives the finished temporary file the permissions the report should
+			# have once it replaces +output_file+.
+			#
+			# Regenerating a report keeps the existing file's mode and, where
+			# the user is allowed to set it, its group, so a report that was
+			# restricted stays restricted. A new report gets the usual mode for
+			# a newly created file (0666 minus the umask). The temporary file is
+			# owner-only (0600) until this point.
+			#
+			# @param tmp_path [String] the rendered temporary file
+			# @param output_file [String] the destination path
+			def apply_permissions tmp_path, output_file
+				existing = File.stat(output_file) rescue nil
+
+				if existing&.file?
+					begin
+						File.chown(nil, existing.gid, tmp_path) if File.stat(tmp_path).gid != existing.gid
+					rescue Errno::EPERM
+						# Not a member of the group: keep the default group.
+					end
+
+					File.chmod(existing.mode & 0777, tmp_path)
+				else
+					File.chmod(0666 & ~File.umask, tmp_path)
+				end
+			end
+			private :apply_permissions
 
 			# Characters that make a spreadsheet treat a cell as a formula (or, for
 			# tab and carriage return, can hide one), per the OWASP CSV injection

@@ -71,11 +71,7 @@ module Risu
 					name = plugin.plugin_name
 					vulns = Item.where(:plugin_id => plugin.id).count
 
-					if plugin.exploitability_ease == "Exploits are available"
-						exploitability = "Yes"
-					else
-						exploitability = "No"
-					end
+					exploitability = plugin.exploitable? ? "Yes" : "No"
 
 					assets = 0
 

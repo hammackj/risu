@@ -29,11 +29,26 @@ module Risu
         attr_accessor :title, :author, :company, :classification, :network, :owner, :location, :stakeholders, :reviewers,
                       :extra
 
+        # Start time of the scan: the start time of the first imported host
+        # that has one.
         #
-        # @scan_date = Host.where("start is not null").first[:start].to_s
-        #
+        # @return [Time, nil] nil when no host has a start time, for example
+        #   an empty database or a scan without HOST_START
         def scan_date
-          Host.where('start IS NOT NULL').first[:start]
+          Host.where.not(:start => nil).order(:id).pick(:start)
+        end
+
+        # The scan date as display text.
+        #
+        # @param format [String, nil] strftime format; nil gives Time#to_s
+        # @param unknown [String] text used when the scan date is not known
+        #
+        # @return [String]
+        def scan_date_text(format = nil, unknown: "Unknown")
+          date = scan_date
+          return unknown if date.nil?
+
+          format.nil? ? date.to_s : date.strftime(format)
         end
 
         #

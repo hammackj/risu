@@ -50,10 +50,10 @@ module Risu
 				output.text "\n\n\n"
 
 				output.text "Scan Date:", :style => :bold
-				output.text "#{Report.scan_date}"
+				output.text Report.scan_date_text
 				output.text "\n"
 
-				output.text "This report contains the results of a security audit performed on #{Report.scan_date}."
+				output.text "This report contains the results of a security audit performed on #{Report.scan_date_text(unknown: "an unknown date")}."
 
 				if Report.owner.nil? or Report.network.nil? or Report.location.nil?
 					output.text "It contains confidential information about the state of your network." 
