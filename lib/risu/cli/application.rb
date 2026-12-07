@@ -443,12 +443,15 @@ module Risu
 					template.generate
 				end
 
+				failed_files = []
+
 				ARGV.each do |file|
 					begin
 						parse_file file
 
 					rescue Risu::Exceptions::InvalidDocument => id
-						puts "[!] #{id.message}"
+						puts "[!] #{id.message} - #{file}"
+						failed_files << file
 						next
 					rescue ActiveRecord::StatementInvalid
 						puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
@@ -456,11 +459,17 @@ module Risu
 					rescue => e
 						puts e.inspect
 						puts "[!] Error: #{file}"
+						failed_files << file
 						next
 					end
 				end
 
 				process_post_processing
+
+				unless failed_files.empty?
+					puts "[!] Failed to import #{failed_files.size} file(s), no data was imported from them: #{failed_files.join(', ')}"
+					exit(1)
+				end
 			end
 
 			# Preforms PostProcessing on the dataset
@@ -493,18 +502,22 @@ module Risu
 					nessus_doc = Risu::Parsers::Nessus::NessusDocument.new file
 					nexpose_doc = Risu::Parsers::Nexpose::NexposeDocument.new file
 
-					if nessus_doc.valid? == true
-						nessus_doc.parse
+					# Import each file atomically: a malformed document or a database
+					# error part way through leaves the database unchanged.
+					ActiveRecord::Base.transaction do
+						if nessus_doc.valid? == true
+							nessus_doc.parse
 
-						puts "[*] Fixing IP Address field"
-						nessus_doc.fix_ips
-					elsif nexpose_doc.valid? == true
-						nexpose_doc.parse
+							puts "[*] Fixing IP Address field"
+							nessus_doc.fix_ips
+						elsif nexpose_doc.valid? == true
+							nexpose_doc.parse
 
-						puts "[*] Fixing IP Address field"
-						nexpose_doc.fix_ips
-					else
-						raise Risu::Exceptions::InvalidDocument, "[!] Invalid Document - #{file}"
+							puts "[*] Fixing IP Address field"
+							nexpose_doc.fix_ips
+						else
+							raise Risu::Exceptions::InvalidDocument, "[!] Invalid Document - #{file}"
+						end
 					end
 
 					printf "[*] Finished parsing %s. Parse took %.02f seconds\n", file, Time.now - tstart
@@ -512,6 +525,8 @@ module Risu
 				rescue Interrupt
 					puts "[!] Parse canceled!"
 					exit(1)
+				rescue Risu::Exceptions::InvalidDocument
+					raise
 				#rescue Mysql2::Error => m
 				#	if m.errno == 1146
 				#		puts "[!] Error: Tables were not created. Please run #{Risu::APP_NAME} --create-tables"

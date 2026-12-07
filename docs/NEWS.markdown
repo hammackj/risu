@@ -8,6 +8,7 @@
 
 ## Fixes
 
+- Truncated or malformed `.nessus` files are rejected instead of being partially imported. Each file is imported in a single transaction, so a parse or database error leaves the database unchanged, and the CLI exits non-zero when any file fails to import. The root element check no longer loads the whole file into memory.
 - SQLite connections keep the adapter's journaling and synchronous settings. Risu used to set `journal_mode=OFF` and `synchronous=OFF`, which made rollback undefined and let an interrupted import corrupt the database.
 
 # 1.8.6 (April 2026)

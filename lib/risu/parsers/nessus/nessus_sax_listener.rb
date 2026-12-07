@@ -150,10 +150,44 @@ module Risu
 					:HOST_PROPERTIES_MAPPING, :VALID_HOST_PROPERTIES_REGEX, :VALID_HOST_PROPERTIES,
 					:VALID_ELEMENTS, :VALID_REFERENCES
 
+				# The root element of a supported (.nessus v2) document
+				ROOT_ELEMENT = "NessusClientData_v2"
+
 				# vals tracks state for elements encountered during parsing
 				def initialize
 					@vals = Hash.new
 					@new_tags = Array.new
+					@root_seen = false
+					@root_closed = false
+					@errors = []
+					@errors_after_root = []
+				end
+
+				# Called by the parser for XML errors.
+				#
+				# libxml2 reports both fatal well-formedness errors (truncation,
+				# mismatched tags, trailing content) and recoverable namespace errors
+				# here. Real .nessus files use undeclared prefixes such as cm:, so the
+				# latter must not abort an import. Fatal errors stop the parser, so
+				# they are detected in #verify_complete! by the root element never
+				# being closed, or by an error arriving after it was closed.
+				def error(message)
+					@errors << message.to_s.strip
+					@errors_after_root << message.to_s.strip if @root_closed
+				end
+
+				# Raises unless a complete, well formed NessusClientData_v2 document
+				# was parsed. Call after the parser returns.
+				#
+				# @raise [Risu::Exceptions::InvalidDocument]
+				def verify_complete!
+					if !@root_seen
+						raise Risu::Exceptions::InvalidDocument, "[!] Malformed Nessus XML: no #{ROOT_ELEMENT} element found#{error_detail(@errors)}"
+					elsif !@root_closed
+						raise Risu::Exceptions::InvalidDocument, "[!] Malformed Nessus XML: document ended before </#{ROOT_ELEMENT}>#{error_detail(@errors)}"
+					elsif @errors_after_root.any?
+						raise Risu::Exceptions::InvalidDocument, "[!] Malformed Nessus XML: #{@errors_after_root.first}"
+					end
 				end
 
 				# Callback for when the start of a XML element is reached
@@ -161,6 +195,14 @@ module Risu
 				# @param element XML element
 				# @param attributes Attributes for the XML element
 				def start_element(element, attributes = [])
+					unless @root_seen
+						if element != ROOT_ELEMENT
+							raise Risu::Exceptions::InvalidDocument, "[!] Invalid root element #{element}, expected #{ROOT_ELEMENT}"
+						end
+
+						@root_seen = true
+					end
+
 					attributes = attributes.to_h
 					@tag = element
 					@vals[@tag] = String.new
@@ -192,6 +234,7 @@ module Risu
 				# @param element
 				def end_element(element)
 					@tag = nil
+					@root_closed = true if element == ROOT_ELEMENT
 
 					if DYNAMIC_END_METHOD_NAMES.key?(element)
 						# Dynamic dispatch to private instance methods in the const hash
@@ -203,6 +246,11 @@ module Risu
 				end
 
 				private
+
+				# @return [String] the last reported parser error, for messages
+				def error_detail(errors)
+					errors.empty? ? "" : " (#{errors.last})"
+				end
 
 				# Dynamic dispatch start element methods
 				def start_policy(_element, _attributes)
