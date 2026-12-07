@@ -109,7 +109,7 @@ module Risu
 			# @param plugin_names [Array<String>] Nessus plugin names whose findings contribute hosts
 			# @param plugin_ids [Array<Integer>] Nessus plugin IDs whose findings contribute hosts
 			#
-			# @return [void]
+			# @return [Boolean] true if any host was listed
 			def unsupported_os_merged(title, os_scope: nil, plugin_names: [], plugin_ids: [])
 				host_ids = []
 
@@ -131,10 +131,10 @@ module Risu
 				end
 
 				host_ids.uniq!
-				return if host_ids.empty?
+				return false if host_ids.empty?
 
 				hosts = Host.where(:id => host_ids)
-				return if hosts.empty?
+				return false if hosts.empty?
 
 				heading2 title
 
@@ -153,68 +153,73 @@ module Risu
 				end
 
 				text "\n"
+				true
 			end
 
 			# Renders the full appendix section covering all known unsupported OS categories
 			# (Windows NT through Server 2012, AIX, FreeBSD, Debian, Ubuntu, etc.).
+			# Renders nothing when no host runs an unsupported OS.
 			#
-			# @return [void]
+			# @return [Boolean] true if any unsupported OS was listed
 			def unsupported_os_appendix_section
-				unsupported_os_merged("Unsupported Windows NT Installations",
+				listed = false
+
+				listed |= unsupported_os_merged("Unsupported Windows NT Installations",
 					os_scope: Host.os_windows_nt,
 					plugin_names: ["Microsoft Windows NT 4.0 Unsupported Installation Detection"])
 
-				unsupported_os_merged("Unsupported Windows 2000 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows 2000 Installations",
 					os_scope: Host.os_windows_2k,
 					plugin_names: ["Microsoft Windows 2000 Unsupported Installation Detection"])
 
-				unsupported_os_merged("Unsupported Windows XP Installations",
+				listed |= unsupported_os_merged("Unsupported Windows XP Installations",
 					os_scope: Host.os_windows_xp,
 					plugin_names: ["Microsoft Windows XP Unsupported Installation Detection"])
 
-				unsupported_os_merged("Unsupported Windows Server 2003 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows Server 2003 Installations",
 					os_scope: Host.os_windows_2k3,
 					plugin_names: ["Microsoft Windows Server 2003 Unsupported Installation Detection"])
 
-				unsupported_os_merged("Unsupported Windows Vista Installations",
+				listed |= unsupported_os_merged("Unsupported Windows Vista Installations",
 					os_scope: Host.os_windows_vista)
 
-				unsupported_os_merged("Unsupported Windows 7 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows 7 Installations",
 					os_scope: Host.os_windows_7)
 
-				unsupported_os_merged("Unsupported Windows 8 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows 8 Installations",
 					plugin_names: ["Microsoft Windows 8 Unsupported Installation Detection"])
 
-				unsupported_os_merged("Unsupported Windows Server 2008 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows Server 2008 Installations",
 					os_scope: Host.os_windows_2k8,
 					plugin_names: ["Microsoft Windows Server 2008 Unsupported Version Detection"],
 					plugin_ids: [192782])
 
-				unsupported_os_merged("Unsupported Windows Server 2012 Installations",
+				listed |= unsupported_os_merged("Unsupported Windows Server 2012 Installations",
 					os_scope: Host.os_windows_2k12,
 					plugin_ids: [192813])
 
 				Host.unsupported_windows_by_smb.each do |release|
-					unsupported_os_merged("Unsupported #{release[:label]} Installations (Windows #{release[:version]}, identified over SMB)",
+					listed |= unsupported_os_merged("Unsupported #{release[:label]} Installations (Windows #{release[:version]}, identified over SMB)",
 						os_scope: Host.where(:id => release[:hosts].map(&:id)))
 				end
 
-				unsupported_os_merged("Unsupported AIX 5.x Installations",
+				listed |= unsupported_os_merged("Unsupported AIX 5.x Installations",
 					os_scope: Host.os_aix.os_confident.where("OS LIKE 'AIX 5.%'"))
 
-				unsupported_os_merged("Unsupported FreeBSD 5.x Installations",
+				listed |= unsupported_os_merged("Unsupported FreeBSD 5.x Installations",
 					os_scope: Host.os_freebsd.os_confident.where("OS LIKE 'FreeBSD 5.%'"))
 
-				unsupported_os_merged("Unsupported Debian 8 (Jessie) Installations",
+				listed |= unsupported_os_merged("Unsupported Debian 8 (Jessie) Installations",
 					plugin_ids: [201420])
 
-				unsupported_os_merged("Unsupported Ubuntu 14.04 Installations",
+				listed |= unsupported_os_merged("Unsupported Ubuntu 14.04 Installations",
 					plugin_ids: [201408])
 
-				unsupported_os_merged("Unsupported Ubuntu 18.04 Installations",
+				listed |= unsupported_os_merged("Unsupported Ubuntu 18.04 Installations",
 					plugin_ids: [201456])
 
-				text "\n"
+				text "\n" if listed
+				listed
 			end
 		end
 	end
