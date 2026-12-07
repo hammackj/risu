@@ -2,6 +2,10 @@
 
 # Unreleased
 
+## Security
+
+- `--debug` no longer prints database credentials from a connection URL. It used to redact only a top-level `password` key, so a password in `url: mysql2://user:password@host/db` was printed. Debug output now shows only settings that hold no secrets (adapter, host, port, database, socket, encoding, pool, timeout), the URL without its user, password and query string, and the names but not the values of any other settings.
+
 ## Fixes
 
 - `actively_exploited` and `in_the_news` report the flagged scanner finding on the hosts that actually have it. After post processing they used to report the generic rollup, such as "Missing the latest Java Patches", on every host with any finding in that product, because a rollup carries the flags of all its source plugins. Both reports now use the original findings, including those a rollup replaced.

@@ -83,6 +83,53 @@ module Risu
 				end
 			end
 
+			# Database settings that are safe to print in debug output.
+			LOGGABLE_DATABASE_KEYS = ["adapter", "host", "port", "database", "socket", "encoding", "pool", "timeout"].freeze
+
+			# The database settings as they may be shown in debug output.
+			#
+			# Only settings known to hold no secrets are shown with their
+			# values. A connection URL is shown without its user, password and
+			# query string. Any other setting (password, username, SSL keys and
+			# so on) is listed by name only.
+			#
+			# @param database [Hash] the database section of the configuration
+			#
+			# @return [Hash]
+			def self.loggable_database_config database
+				shown = database.slice(*LOGGABLE_DATABASE_KEYS)
+				shown["url"] = redact_database_url(database["url"]) if database.key?("url")
+
+				hidden = database.keys - shown.keys
+				shown["other settings (not shown)"] = hidden.sort unless hidden.empty?
+
+				shown
+			end
+
+			# A database URL without credentials or query parameters.
+			#
+			# @param url [String]
+			#
+			# @return [String] scheme, host, port and path, or "[REDACTED]" when
+			#   the URL cannot be parsed
+			def self.redact_database_url url
+				uri = URI.parse(url.to_s)
+				return "[REDACTED]" if uri.scheme.nil?
+
+				# sqlite3:path/to/file.db style URLs have no authority part.
+				return "#{uri.scheme}:#{uri.opaque}" unless uri.opaque.nil?
+
+				redacted = "#{uri.scheme}://"
+				redacted << "[REDACTED]@" unless uri.userinfo.nil?
+				redacted << uri.host.to_s
+				redacted << ":#{uri.port}" if uri.port && uri.port != uri.default_port
+				redacted << uri.path.to_s
+				redacted << "?[REDACTED]" unless uri.query.nil?
+				redacted
+			rescue URI::Error
+				"[REDACTED]"
+			end
+
 			# Classes allowed in a configuration file besides the basic YAML
 			# types: unquoted dates (2026-01-01) and timestamps.
 			CONFIG_PERMITTED_CLASSES = [Date, Time].freeze
@@ -102,10 +149,7 @@ module Risu
 						yaml = in_memory_config ? file : File.read(file)
 						@database, @report = parse_config(yaml)
 
-						if @options[:debug]
-							# Never print credentials
-							puts @database.merge("password" => "[REDACTED]").inspect
-						end
+						puts Application.loggable_database_config(@database).inspect if @options[:debug]
 					rescue Psych::Exception, ArgumentError => e
 						$stderr.puts "[!] Error loading configuration! - #{e.message}"
 						exit(1)
