@@ -1,6 +1,13 @@
 # News
 
-# Unreleased
+# 1.10.0 (December 2026)
+
+## Upgrade Notes
+
+- `Report.scan_date` returns `nil` when no host has a scan start time. Custom templates should use `Report.scan_date_text(format)` instead of `Report.scan_date.strftime(format)`.
+- `host_findings_csv` and `host_findings_csv_older_than` label each row with the host's own severity, one row per finding and host, ordered by severity.
+- Nexpose Simple XML files are no longer imported; they are rejected as invalid documents.
+- When a report is skipped for lack of data, an existing file at the output path is removed.
 
 ## Performance
 
