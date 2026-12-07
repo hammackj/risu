@@ -25,6 +25,7 @@ module Risu
 	module Parsers
 		module Nexpose
 			class SimpleNexpose < Nokogiri::XML::SAX::Document
+				include Risu::Parsers::StrictSax
 
 					VALID_FINGERPRINTS = {
 						"description" => :os,
@@ -41,12 +42,16 @@ module Risu
 				def initialize
 					@vals = Hash.new
 
+					strict_sax_setup(NexposeDocument::ROOT_ELEMENT)
+
 					@report = Report.create
 				end
 
 				# @TODO comment
 				#
 				def start_element(element, attributes = [])
+					strict_sax_start(element)
+
 					attributes = attributes.to_h
 					@tag = element
 					@vals[@tag] = String.new
@@ -80,6 +85,7 @@ module Risu
 				# @param element
 				def end_element(element)
 					@tag = nil
+					strict_sax_end(element)
 					case element
 						when "device"
 							@in_device = false

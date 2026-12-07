@@ -14,6 +14,9 @@
 
 ## Fixes
 
+- `risu.cfg` is loaded with `YAML.safe_load` and accepts unquoted dates and timestamps. Report values that are dates or numbers become text, so templates can use them. A configuration whose top level, `database` section or `report` section has the wrong structure exits with a clear error instead of a `NoMethodError`. The `report` section is now optional. Aliases and Ruby object tags are rejected.
+- A host's risk score is now the sum over its original scanner findings, so a rolled-up vulnerability is no longer counted twice (once for the hidden original and once for its rollup). Host scores no longer change when rollups run.
+- Unrecognized XML elements and host properties found during an import are reported again. The CLI prints a one-line count, and `--debug` prints the full list. `NessusDocument#new_tags` was never populated because of a typo.
 - Each `EngagementConfig` gets its own deep copy of the defaults, so changing nested data such as campaigns or pen test findings on one instance no longer affects other instances. `DEFAULTS` is frozen. Loaded files are deep merged with the defaults, so a partial section such as `pen_test: { enabled: true }` keeps the defaults for its other keys.
 - Engagement config files accept unquoted dates (`start_date: 2026-01-01`) and timestamps. They used to fail with `Psych::DisallowedClass`. The file is loaded with `YAML.safe_load`, so aliases, arbitrary Ruby object tags and a top level that is not a mapping are rejected.
 - The CLI exits non-zero when it fails: report generation errors (for example an unwritable output path), unknown templates, invalid or missing configuration, invalid options, database errors, and failed connection tests. Error messages go to stderr. `--help`, `--version` and the list options still exit 0. `Templater#generate` now always re-raises render errors.
@@ -23,7 +26,7 @@
 - Running post processing more than once no longer destroys the original severity of rolled up findings or adds duplicate rollup items. Each host has one rollup item per rollup plugin, updated in place, and duplicates left by earlier versions are removed. The downgrade post processor no longer brings back findings that a rollup has replaced.
 - The `potential_vulnerability`, `exploited_by_nessus`, `unsupported_by_vendor` and `default_account` plugin flags are now stored on import. The `unsupported_software` report now finds plugins flagged `unsupported_by_vendor` even when their name does not say "Unsupported" or "SEoL".
 - CDATA sections in `.nessus` files (for example in `plugin_output`) are imported instead of being dropped.
-- Truncated or malformed `.nessus` files are rejected instead of being partially imported. Each file is imported in a single transaction, so a parse or database error leaves the database unchanged, and the CLI exits non-zero when any file fails to import. The root element check no longer loads the whole file into memory.
+- Truncated or malformed `.nessus` and Nexpose Simple XML files are rejected instead of being partially imported. Each file is imported in a single transaction, so a parse or database error leaves the database unchanged, and the CLI exits non-zero when any file fails to import. The root element check no longer loads the whole file into memory.
 - SQLite connections keep the adapter's journaling and synchronous settings. Risu used to set `journal_mode=OFF` and `synchronous=OFF`, which made rollback undefined and let an interrupted import corrupt the database.
 
 # 1.8.6 (April 2026)

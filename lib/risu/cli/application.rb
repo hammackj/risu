@@ -83,34 +83,30 @@ module Risu
 				end
 			end
 
+			# Classes allowed in a configuration file besides the basic YAML
+			# types: unquoted dates (2026-01-01) and timestamps.
+			CONFIG_PERMITTED_CLASSES = [Date, Time].freeze
+
 			# Loads the configuration file
 			#
-			# @param file Path to configuration file
+			# Exits with status 1 if the file is missing, is not valid YAML,
+			# uses YAML aliases or object tags, or does not have the expected
+			# structure (see #parse_config).
+			#
+			# @param file Path to configuration file, or the YAML itself when
+			#   +in_memory_config+ is true
 			# @param in_memory_config [Boolean] If the configuration is in memory
 			def load_config file=CONFIG_FILE, in_memory_config=false
 				if File.exist?(file) == true or in_memory_config == true
 					begin
-						if in_memory_config
-							yaml = YAML::load(file)
-						else
-							yaml = YAML::load(File.open(file))
-						end
-
-						@database = yaml["database"]
-						@report = yaml["report"]
+						yaml = in_memory_config ? file : File.read(file)
+						@database, @report = parse_config(yaml)
 
 						if @options[:debug]
 							# Never print credentials
-							redacted = @database.respond_to?(:merge) ? @database.merge("password" => "[REDACTED]") : @database
-							puts redacted.inspect
+							puts @database.merge("password" => "[REDACTED]").inspect
 						end
-
-						#If no values were entered, leave the field blank rather than
-						#injecting a "No <field>" placeholder that would render in reports.
-						@report.each_key do |k|
-							@report[k] = "" if @report[k].nil?
-						end
-					rescue => e
+					rescue Psych::Exception, ArgumentError => e
 						$stderr.puts "[!] Error loading configuration! - #{e.message}"
 						exit(1)
 					end
@@ -118,6 +114,48 @@ module Risu
 					$stderr.puts "[!] Configuration file does not exist!"
 					exit(1)
 				end
+			end
+
+			# Safely parses configuration YAML and checks its structure.
+			#
+			# The top level and the database section must be mappings. The
+			# report section is optional and must be a mapping when present; its
+			# empty values become "" (rather than a "No <field>" placeholder that
+			# would render in reports) and dates and numbers become strings, since
+			# templates use the values as text.
+			#
+			# @param yaml [String] the configuration YAML
+			# @return [Array(Hash, Hash)] the database and report sections
+			# @raise [ArgumentError] if the structure is wrong
+			# @raise [Psych::Exception] for invalid YAML or disallowed classes
+			def parse_config yaml
+				config = YAML.safe_load(yaml, permitted_classes: CONFIG_PERMITTED_CLASSES, aliases: false)
+
+				unless config.is_a?(Hash)
+					raise ArgumentError, "the configuration must be a YAML mapping with database and report sections"
+				end
+
+				database = config["database"]
+				unless database.is_a?(Hash)
+					raise ArgumentError, "the database section must be a mapping of connection settings, got #{database.nil? ? 'nothing' : database.class}"
+				end
+
+				report = config["report"] || {}
+				unless report.is_a?(Hash)
+					raise ArgumentError, "the report section must be a mapping, got #{report.class}"
+				end
+
+				report = report.transform_values do |value|
+					case value
+					when nil then ""
+					# YAML reads a timestamp without a zone as UTC, keep it in UTC
+					when Time then value.utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+					when Date, Numeric, true, false then value.to_s
+					else value
+					end
+				end
+
+				[database, report]
 			end
 
 			# Initiator for [ActiveRecord] migrations.
@@ -491,6 +529,20 @@ module Risu
 				end
 			end
 
+			# Reports XML elements and host properties the parser did not
+			# recognize: a one line summary normally, the full list with --debug.
+			#
+			# @param new_tags [Array<String>] messages from NessusDocument#new_tags
+			def report_new_tags new_tags
+				return if new_tags.nil? || new_tags.empty?
+
+				if @options[:debug]
+					puts new_tags.join("\n")
+				else
+					puts "[*] #{new_tags.size} unrecognized XML element(s) or host propert(ies) found, run with --debug to list them"
+				end
+			end
+
 			# Handles the parsing of a single file
 			#
 			# @param file The to parse
@@ -525,7 +577,7 @@ module Risu
 					end
 
 					printf "[*] Finished parsing %s. Parse took %.02f seconds\n", file, Time.now - tstart
-					puts nessus_doc.new_tags.uniq.join("\n") #@TODO add a verbose check
+					report_new_tags(nessus_doc.new_tags)
 				rescue Interrupt
 					puts "[!] Parse canceled!"
 					exit(1)
