@@ -21,7 +21,7 @@
 
 module Risu
 	APP_NAME = "risu"
-	VERSION = "1.8.6"
+	VERSION = "1.9.0"
 	HOME_PAGE = "https://hammackj.github.io/risu/"
 	GITHUB = "https://github.com/hammackj/risu"
 	EMAIL = "jacob.hammack@hammackj.com"

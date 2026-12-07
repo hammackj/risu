@@ -1,6 +1,13 @@
 # News
 
-# Unreleased
+# 1.9.0 (December 2026)
+
+## Upgrade Notes
+
+- Templates and post processors in the current working directory are no longer loaded. Move them to `~/.risu/templates/` or pass `--template-path DIR`.
+- The CLI exits non-zero on failures that used to exit 0. Scripts that ignored errors may now stop.
+- CSV reports are quoted with Ruby's CSV library, and formula-like cells get a leading `'`. Custom CSV templates should use `@output.row [...]`.
+- `risu.cfg` and engagement config files are loaded with `YAML.safe_load`. Aliases, Ruby object tags and malformed sections are rejected.
 
 ## Performance
 
