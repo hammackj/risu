@@ -229,6 +229,15 @@ module Risu
 					end
 				end
 
+				# Called for CDATA sections. Nokogiri reports these separately from
+				# #characters, so route them into the same accumulator to keep the
+				# text of e.g. <plugin_output><![CDATA[...]]></plugin_output>.
+				#
+				# @param text
+				def cdata_block(text)
+					characters(text)
+				end
+
 				# Called when the end of the XML element is reached
 				#
 				# @param element
