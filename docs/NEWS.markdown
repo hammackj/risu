@@ -14,6 +14,7 @@
 
 ## Fixes
 
+- The CLI exits non-zero when it fails: report generation errors (for example an unwritable output path), unknown templates, invalid or missing configuration, invalid options, database errors, and failed connection tests. Error messages go to stderr. `--help`, `--version` and the list options still exit 0. `Templater#generate` now always re-raises render errors.
 - Regenerating a CSV report replaces the file instead of appending to it. CSV reports are written to a temporary file and moved into place only when rendering succeeds, so a failed render keeps the previous report.
 - Risk scores now take exploit availability into account. The exploit check compared a boolean to the string `"true"` and never matched, and its 0.6 multiplier would have lowered the score. Exploitable findings are now weighted by 1.5, and the formula is documented on `RiskScore.score`. Computing plugin risk scores no longer crashes on plugins that have no findings.
 - `patch_age_priority`, `host_inventory`, the findings-by-age graph and the engagement findings-trend graph now include findings that a rollup post processor replaced. Previously these reports could say no critical or high findings existed after normal post processing. New `Item.original_findings` and `Item.with_original_severity` scopes select original scanner findings by their pre-rollup severity.

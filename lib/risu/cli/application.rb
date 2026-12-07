@@ -111,12 +111,12 @@ module Risu
 							@report[k] = "" if @report[k].nil?
 						end
 					rescue => e
-						puts "[!] Error loading configuration! - #{e.message}"
-						exit
+						$stderr.puts "[!] Error loading configuration! - #{e.message}"
+						exit(1)
 					end
 				else
-					puts "[!] Configuration file does not exist!"
-					exit
+					$stderr.puts "[!] Configuration file does not exist!"
+					exit(1)
 				end
 			end
 
@@ -142,21 +142,17 @@ module Risu
 
 					puts "[*] Dropping tables" if direction == :down
 
-				#@TODO temp hack, fix this by checking the schema on :up or :down for exiting data
-				rescue SQLite3::SQLException => sqlitex
-					puts "#{sqlitex.message}\n #{sqlitex.backtrace}" if @options[:debug]
-					continue
-				rescue ActiveRecord::AdapterNotSpecified => ans
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]
-					exit
-				rescue ActiveRecord::AdapterNotFound => anf
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{anf.message}\n #{anf.backtrace}" if @options[:debug]
-					exit
+
+					return true, nil
+				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
+					$stderr.puts "[!] Database adapter not found, please check your configuration file"
+					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
+					exit(1)
 				rescue => e
-					puts "[!] Exception! #{e.message}"
-					exit
+					# Includes SQLite3::SQLException, e.g. creating tables that exist
+					$stderr.puts "[!] Unable to #{direction == :up ? 'create' : 'drop'} tables: #{e.message}"
+					$stderr.puts e.backtrace.join("\n") if @options[:debug]
+					exit(1)
 				end
 			end
 
@@ -180,28 +176,25 @@ module Risu
 					Schema.ensure_indexes(connection)
 
 					connection
-				rescue ActiveRecord::AdapterNotSpecified => ans
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]
-					exit
-				rescue ActiveRecord::AdapterNotFound => anf
-					puts "[!] Database adapter not found, please check your configuration file"
-					puts "#{anf.message}\n #{anf.backtrace}" if @options[:debug]
-					exit
+				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
+					$stderr.puts "[!] Database adapter not found, please check your configuration file"
+					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
+					exit(1)
 				rescue ActiveRecord::NoDatabaseError => nde
-					puts "[!] Database not found. Please check your configuration file"
-					puts "#{nde.message}\n #{nde.backtrace}" if @options[:debug]
-					exit
+					$stderr.puts "[!] Database not found. Please check your configuration file"
+					$stderr.puts "#{nde.message}\n #{nde.backtrace}" if @options[:debug]
+					exit(1)
 				#rescue Mysql2::Error => mse
 				#	puts "[!] Unable to connect to MySQL. \"#{mse.message}\" Please check your configuration file"
 				#	puts "#{mse.message}\n #{mse.backtrace}" if @options[:debug]
 				#	exit
 				rescue SQLite3::Exception => se
-					puts "[!] Unable to open database. Please check your configuration file"
-					puts "#{se.message}\n #{se.backtrace}" if @options[:debug]
-					exit
+					$stderr.puts "[!] Unable to open database. Please check your configuration file"
+					$stderr.puts "#{se.message}\n #{se.backtrace}" if @options[:debug]
+					exit(1)
 				rescue => e
-					puts "[!] Exception (#{e.class})! #{e.message}\n #{e.backtrace}"
+					$stderr.puts "[!] Exception (#{e.class})! #{e.message}\n #{e.backtrace}"
+					exit(1)
 				end
 			end
 
@@ -297,8 +290,8 @@ module Risu
 							if File.exist?(option) == true
 								@options[:config_file] = option
 							else
-								puts "[!] Specified config file does not exist. Please specify a file that exists."
-								exit
+								$stderr.puts "[!] Specified config file does not exist. Please specify a file that exists."
+								exit(1)
 							end
 						end
 
@@ -308,7 +301,8 @@ module Risu
 							end
 
 							if File.exist?(option) == true
-								puts "[!] Configuration file already exists; If you wish to over-write this file please delete it."
+								$stderr.puts "[!] Configuration file already exists; If you wish to over-write this file please delete it."
+								exit(1)
 							else
 								if option.nil?
 									create_config
@@ -363,15 +357,10 @@ module Risu
 						puts opts.to_s + "\n"
 						exit
 					end
-				rescue OptionParser::AmbiguousOption
-					puts opts.to_s + "\n"
-					exit
-				rescue OptionParser::MissingArgument
-					puts opts.to_s + "\n"
-					exit
-				rescue OptionParser::InvalidOption
-					puts opts.to_s + "\n"
-					exit
+				rescue OptionParser::ParseError => e
+					$stderr.puts "[!] #{e.message}"
+					$stderr.puts opts.to_s + "\n"
+					exit(1)
 				end
 			end
 
@@ -400,7 +389,11 @@ module Risu
 					load_config
 				end
 
-				db_connect
+				connected, message = db_connect
+				if connected == false
+					$stderr.puts message
+					exit(1)
+				end
 
 				if !@options[:console].nil?
 					consolize do
@@ -411,8 +404,9 @@ module Risu
 				end
 
 				if !@options[:test_connection].nil?
-					puts "#{test_connection?[1]}"
-					exit
+					ok, message = test_connection?
+					puts message
+					exit(ok ? 0 : 1)
 				end
 
 				if !@options[:create_tables].nil?
@@ -427,8 +421,8 @@ module Risu
 
 				if !@options[:template].nil? and !@options[:output_file].nil?
 					if template_manager.find_template_by_name(@options[:template]).nil?
-						puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
-						exit
+						$stderr.puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
+						exit(1)
 					end
 
 					@findings = Report
@@ -444,8 +438,13 @@ module Risu
 					@findings.reviewers = @report["reviewers"]
 					@findings.extra = @report
 
-					template = Templater.new(@options[:template], @findings, @options[:output_file], template_manager)
-					template.generate
+					begin
+						template = Templater.new(@options[:template], @findings, @options[:output_file], template_manager)
+						template.generate
+					rescue StandardError => e
+						$stderr.puts "[!] Failed to generate #{@options[:template]} report: #{e.message}"
+						exit(1)
+					end
 				end
 
 				failed_files = []
@@ -459,8 +458,8 @@ module Risu
 						failed_files << file
 						next
 					rescue ActiveRecord::StatementInvalid
-						puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
-						exit
+						$stderr.puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
+						exit(1)
 					rescue => e
 						puts e.inspect
 						puts "[!] Error: #{file}"
