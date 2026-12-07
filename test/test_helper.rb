@@ -34,6 +34,13 @@ require 'tmpdir'
 
 require 'risu'
 
+# Load the packaged templates and post processors once up front. Several
+# tests inspect TemplateBase.possible_templates and
+# PostProcessBase.possible_postprocesses directly, and the CLI only loads
+# plugins on demand.
+Risu::Base::TemplateManager.new "risu/templates"
+Risu::Base::PostProcessManager.new "risu/parsers/nessus/postprocess"
+
 ActiveSupport::TestCase.test_order = :sorted
 
 def config_sqlite
