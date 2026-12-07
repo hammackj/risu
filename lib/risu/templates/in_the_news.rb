@@ -35,11 +35,27 @@ module Risu
 				}
 			end
 
+			# Findings of plugins flagged as in the news.
+			#
+			# Uses original scanner findings by their original severity: a rollup
+			# carries the flag of any one of its source plugins for every host,
+			# so its items are not evidence that a given host has the flagged
+			# vulnerability, while the source findings it hid are.
+			#
+			# @return [ActiveRecord::Relation]
+			def evidence
+				Item.with_original_severity([0, 1, 2, 3, 4]).where(:plugin_id => Plugin.in_the_news.select(:id))
+			end
+
+			# In-the-news plugins that have findings.
+			#
+			# @return [Array<Plugin>]
+			def news_plugins
+				Plugin.where(:id => evidence.select(:plugin_id)).to_a
+			end
+
 			def render output
-				# Find in-the-news plugins with active findings
-				news_plugins = Plugin.in_the_news.to_a.select do |plugin|
-					Item.where(:plugin_id => plugin.id).where("severity >= 0").count > 0
-				end
+				news_plugins = self.news_plugins
 
 				# Title page
 				text Report.classification.upcase, :align => :center
@@ -94,7 +110,7 @@ module Risu
 
 				host_ids = []
 				news_plugins.each do |plugin|
-					Item.where(:plugin_id => plugin.id).where("severity >= 0").each do |item|
+					evidence.where(:plugin_id => plugin.id).each do |item|
 						host_ids << item.host_id
 					end
 				end
@@ -109,7 +125,7 @@ module Risu
 				header_widths = {0 => (page_width - 60 - 45 - 50 - 45), 1 => 60, 2 => 45, 3 => 50, 4 => 45}
 
 				summary_data = news_plugins.map do |plugin|
-					host_count = Item.where(:plugin_id => plugin.id).where("severity >= 0").map(&:host_id).uniq.size
+					host_count = evidence.where(:plugin_id => plugin.id).map(&:host_id).uniq.size
 					exploit = plugin.exploit_available == true ? "Yes" : "No"
 					[
 						Item.scrub_plugin_name(plugin.plugin_name),
@@ -136,7 +152,7 @@ module Risu
 				heading1 "Detailed Findings"
 
 				news_plugins.each_with_index do |plugin, idx|
-					items = Item.where(:plugin_id => plugin.id).where("severity >= 0")
+					items = evidence.where(:plugin_id => plugin.id)
 					next if items.count == 0
 
 					hosts = items.group_by(&:host_id)

@@ -4,6 +4,7 @@
 
 ## Fixes
 
+- `actively_exploited` and `in_the_news` report the flagged scanner finding on the hosts that actually have it. After post processing they used to report the generic rollup, such as "Missing the latest Java Patches", on every host with any finding in that product, because a rollup carries the flags of all its source plugins. Both reports now use the original findings, including those a rollup replaced.
 - The `default_credentials` report includes every plugin Nessus flags with `default_account`, not only a fixed list of 18 plugin IDs. A default login found by any other plugin used to produce "No default credentials were detected on the network." The list is still used for scans without the flag. Findings that a rollup replaced are reported under their own plugin.
 
 # 1.10.0 (December 2026)
