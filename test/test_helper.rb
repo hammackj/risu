@@ -43,23 +43,6 @@ Risu::Base::PostProcessManager.new "risu/parsers/nessus/postprocess"
 
 ActiveSupport::TestCase.test_order = :sorted
 
-def config_sqlite
-	{
-		"report" =>
-			{
-				"author" => "TEST",
-				"title" => "TEST",
-				"company" => "TEST",
-				"classification" => "TEST",
-			},
-			"database" =>
-			{
-				"adapter" => "sqlite3",
-				"database" => "test_data/test.db"
-			}
-	}.to_yaml
-end
-
 def config_sqlite_memory
 	{
 		"report" =>
@@ -73,23 +56,6 @@ def config_sqlite_memory
 			{
 				"adapter" => "sqlite3",
 				"database" => ":memory:"
-			}
-	}.to_yaml
-end
-
-def config_parser_sqlite
-	{
-		"report" =>
-			{
-				"author" => "TEST",
-				"title" => "TEST",
-				"company" => "TEST",
-				"classification" => "TEST",
-			},
-			"database" =>
-			{
-				"adapter" => "sqlite3",
-				"database" => "test_data/parser_test.db"
 			}
 	}.to_yaml
 end
@@ -114,34 +80,11 @@ def config_mysql
 	}.to_yaml
 end
 
-def config_parser_mysql
-	{
-		"report" =>
-			{
-				"author" => "TEST",
-				"title" => "TEST",
-				"company" => "TEST",
-				"classification" => "TEST",
-			},
-			"database" =>
-			{
-				"adapter" => "mysql2",
-				"database" => "risu_parser_test",
-				"host" => "localhost",
-				"username" => "risu",
-				"password" => "risurisu"
-			}
-	}.to_yaml
-end
-
 @app = nil
 
 def setup_test_database run_fixtures=true
 
 	begin
-		File.delete("test_data/test.db") if File.exist?("test_data/test.db")
-		File.delete("test_data/parser_test.db") if File.exist?("test_data/parser_test.db")
-
 		@app = Risu::CLI::Application.new
 
 		if ENV['RISU_TEST_ENV'] == 'sqlite'
