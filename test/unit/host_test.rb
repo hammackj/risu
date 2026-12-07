@@ -296,8 +296,8 @@ class HostTest < ActiveSupport::TestCase
 		assert Host.not_os_linux.count == 1, "GOT #{Host.not_os_linux.count}"
 	end
 
-	test "should return true for Host.windows_os_graph_has_data?" do
-		assert Host.windows_os_graph_has_data? == true, "GOT #{Host.windows_os_graph_has_data?}"
+	test "should return false for Host.windows_os_graph_has_data? with only a Windows client host" do
+		assert_equal false, Host.windows_os_graph_has_data?
 	end
 
 	test "should return true for Host.windows_client_os_graph_has_data?" do
