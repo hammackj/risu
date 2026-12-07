@@ -8,6 +8,7 @@
 
 ## Fixes
 
+- Reports no longer fail with `comparison of Host with Host failed` when a scan has both IPv4 and IPv6 hosts. `Host.sorted` now lists IPv4 hosts first and then IPv6 hosts, each in numeric order. Addresses that cannot be parsed come last instead of raising.
 - Reports no longer crash with `NoMethodError` when the scan start time is unknown (an empty database, or a scan imported without `HOST_START`). `Report.scan_date` now returns `nil` in that case, and the new `Report.scan_date_text(format = nil, unknown: "Unknown")` gives display text. Templates show "Unknown" instead of inventing a date. Custom templates that call `Report.scan_date.strftime` should switch to `Report.scan_date_text(format)`.
 - When a report is skipped because there is no matching data (for example `unsupported_software` after everything was remediated), a report left at the same output path by an earlier run is removed, so it cannot be mistaken for the current result. `Templater#generate` returns `:generated` or `:skipped`. A render that fails still keeps the previous report.
 - Regenerating a CSV report keeps the existing file's permissions (and its group, where allowed). Since 1.9.0 a report restricted to `0600` became readable by other users (`0644` with the usual umask) when it was regenerated. New reports still get the normal permissions for a new file, and a report is owner-only while it is being written.
