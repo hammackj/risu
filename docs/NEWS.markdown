@@ -1,6 +1,13 @@
 # News
 
-# Unreleased
+# 1.11.0 (December 2026)
+
+## Upgrade Notes
+
+- `actively_exploited` and `in_the_news` list the original Nessus findings by their own plugin names, only on the hosts that have them. After post processing they used to list rollups such as "Missing the latest Java Patches", so these reports may now show different finding names and fewer hosts.
+- Missing report text fields in `risu.cfg` (`author`, `title`, `company`, `classification`, `network`, `owner`, `location`) are now `""` instead of `nil`. Custom templates that tested these for `nil` should test for an empty string.
+- `--debug` prints a different summary of the database settings: settings that may hold secrets are listed by name only.
+- `rake release` is replaced by `rake release:prepare` (on a release branch) and `rake release:publish` (on master after the release PR merges); see CONTRIBUTING.md. The `tag_and_bag`, `push`, `tweet` and `merge` tasks are gone.
 
 ## Security
 
@@ -12,6 +19,10 @@
 - PDF reports no longer crash with `undefined method 'upcase' for nil` when `risu.cfg` leaves out the `report` section or some of its fields. The configuration was accepted as valid, but templates got `nil` for the missing title, classification and so on. The report text fields (`author`, `title`, `company`, `classification`, `network`, `owner`, `location`) now default to an empty string. Other values, such as lists of stakeholders, are unchanged.
 - `actively_exploited` and `in_the_news` report the flagged scanner finding on the hosts that actually have it. After post processing they used to report the generic rollup, such as "Missing the latest Java Patches", on every host with any finding in that product, because a rollup carries the flags of all its source plugins. Both reports now use the original findings, including those a rollup replaced.
 - The `default_credentials` report includes every plugin Nessus flags with `default_account`, not only a fixed list of 18 plugin IDs. A default login found by any other plugin used to produce "No default credentials were detected on the network." The list is still used for scans without the flag. Findings that a rollup replaced are reported under their own plugin.
+
+## Development
+
+- Removed the unmaintained `docker/` directory and the unused `test_data/` scratch directory.
 
 # 1.10.0 (December 2026)
 
