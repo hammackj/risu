@@ -1,136 +1,219 @@
 # risu
 
-[![Gem Version](https://badge.fury.io/rb/risu.png)](http://badge.fury.io/rb/risu)
+[![Gem Version](https://badge.fury.io/rb/risu.svg)](https://rubygems.org/gems/risu)
 
-Risu is [Nessus](http://www.nessus.org) parser, that converts Nessus .nessus xml files into a [ActiveRecord](http://api.rubyonrails.org/classes/ActiveRecord/Base.html) database, this allows for easy report generation and vulnerability verification.
+Risu turns [Nessus](https://www.tenable.com/products/nessus) `.nessus` scan files into a SQLite or MySQL database and generates PDF and CSV reports from it: executive summaries, technical findings, per-host findings, patch and exploitability summaries, and more. Reports are plain Ruby templates, so you can write your own.
 
-* [Requirements](#requirements)
-* [Installation](#installation)
-* [Usage](#usage)
-* [Contributing](#contributing)
-* [Issues](#issues)
-* [Contact](#contact)
+- [How it works](#how-it-works)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Templates](#templates)
+- [Command reference](#command-reference)
+- [Development](#development)
+- [Contributing](#contributing)
+- [Issues](#issues)
 
-## Requirements
+## How it works
 
-### Ruby
-Risu has been tested with ruby-2.0.0, ruby-2.1.0 and ruby-2.2.3. Please use the latest version if possible. I recommend using [chruby](https://github.com/postmodern/chruby) or [RVM](https://rvm.io/) to setup your ruby environment.
+1. **Import.** Risu parses one or more `.nessus` files with a streaming XML parser, so large scans don't need much memory, and stores hosts, findings, plugins and references in the database. Each file is imported in one transaction.
+2. **Post-process (optional).** Rollup post-processors merge the many per-patch findings for a product (Windows, Java, Adobe, browsers and so on) into one finding per host, so reports list "Missing the latest Java patches" instead of dozens of separate advisories. The original findings stay in the database.
+3. **Report.** A template queries the database and renders a PDF (with [Prawn](https://github.com/prawnpdf/prawn)) or a CSV file.
 
-### RubyGems
-Risu relies heavily on [RubyGems](http://rubygems.org/) to install other dependencies I highly recommend using it. RubyGems is included by default in the 1.9.x versions of [Ruby](http://ruby-lang.org/).
-
-- libxml
-- rails
-- yaml
-- logger
-- rmagick
-- gruff
-- prawn
-- mysql2
-- nokogiri
+All scans imported into one database end up in the same reports, so use a separate database for each assessment.
 
 ## Installation
-Installation is really easy just gem install!
 
-	% gem install risu
+Risu needs **Ruby 3.2 or newer** (it is tested on 3.4), plus ImageMagick and Ghostscript for the graphs in PDF reports.
 
-### Runtime Requirements
+Debian / Ubuntu / Kali:
 
-These are all available through [RubyGems](http://rubygems.org/). The should be installed automatically when you install risu, If not this command will install them all:
+	$ sudo apt-get install ruby-full build-essential libmagickwand-dev ghostscript libsqlite3-dev pkg-config
+	$ gem install risu
 
-	% gem install rmagick gruff prawn yard mysql2 libxml-ruby rails sqlite3 logger yaml nokogiri
+Fedora / RHEL:
 
-**You my need sudo/root access depending on your system setup, Please see detailed install guides for your system!**
+	$ sudo dnf install ruby ruby-devel gcc gcc-c++ make ImageMagick-devel ghostscript sqlite-devel pkgconf
+	$ gem install risu
 
-### Developmental Requirements
+Arch:
 
-These are all available through [RubyGems](http://rubygems.org/). These are required to run the tests, generate the documentation and test coverage. This command will install them all:
+	$ sudo pacman -S ruby base-devel imagemagick ghostscript sqlite pkgconf
+	$ gem install risu
 
-	% gem install simplecov yard minitest test-unit
+macOS ([Homebrew](https://brew.sh)):
 
-**You my need sudo/root access depending on your system setup, Please see detailed install guides for your system!**
+	$ brew install ruby imagemagick ghostscript pkg-config
+	$ gem install risu
 
-Any database that ActiveRecord supports should work. Risu has been tested with [MySQL](http://www.mysql.com/) and [SQLite3](http://sqlite.org/).
+Run `risu --version` to check the install. To use MySQL instead of SQLite, also run `gem install mysql2` and set `adapter: mysql2` in your configuration.
 
-## Usage
+### Verifying the gem
 
-The following is some of the basic usage for risu. You must setup the database before you can start parsing in reports. All parsed reports share the same database, so all reports are combined as one inside of a database. I suggest a new database per required assessment.
+The SHA256 and SHA512 checksums of every release are committed in [`checksum/`](checksum) and attached to the [GitHub release](https://github.com/hammackj/risu/releases). Gem builds are reproducible, so the gem on RubyGems matches them byte for byte:
 
-### Database Setup
+	$ gem fetch risu -v X.Y.Z
+	$ sha256sum risu-X.Y.Z.gem
+	$ cat checksum/risu-X.Y.Z.gem.sha256
 
-	% risu --create-config
-	% $EDITOR risu.cfg
-	% risu --create-tables
+## Quick start
 
-1. Generate the risu.cfg file.
-2. Edit the risu.cfg file, filling in the variables as needed.
-3. Migrate the database schema.
+Work in a separate directory, with its own database, for each assessment.
 
-### Parsing Nessus Output
+1. Create a configuration file. This writes `./risu.cfg`, readable only by you because it can hold database credentials:
 
-	% risu report1.nessus [report2.nessus ...]
+		$ risu --create-config-file
 
-1. Parse the files by passing their names on the command line.
+2. Fill in the report and database details. The report values are printed on the reports; any you leave out are blank. For SQLite only `adapter` and `database` are needed:
 
+		report:
+		  author: Jane Analyst
+		  title: Q4 Internal Vulnerability Assessment
+		  company: Example Corp
+		  classification: Confidential
 
-## Viewing Data
-The data can be viewed with any query browser available for your database of choice.
+		database:
+		  adapter: sqlite3
+		  database: assessment.db
 
-### Generating Reports
-To generate a report please execute the following after the the data is parsed into the database.
+3. Create the database tables:
 
-	% risu -t <TEMPLATE_NAME> -o "REPORT_NAME.pdf"
+		$ risu --create-tables
 
-### Risu Console
+4. Import scans. `--post-process` runs the rollups after the import:
 
-Using the risu Console is just like using Rails. You can access all of the ActiveRecord models directly and pull specific data from each model. Like SQL only easier!
+		$ risu --post-process internal.nessus external.nessus
 
-	$ risu --console
+5. Generate reports, choosing a template with `-t` and an output file with `-o`:
 
-	      _
-	 _ __(_)___ _   _
-	| '__| / __| | | |
-	| |  | \__ \ |_| |
-	|_|  |_|___/\__,_|_
+		$ risu -t exec_summary_detailed -o executive-summary.pdf
+		$ risu -t technical_findings -o technical-findings.pdf
+		$ risu -t host_findings_csv -o findings.csv
 
+	You can also import and report in one command: `risu --post-process -t top_25 -o top25.pdf scan.nessus`. If any file fails to import, no report is generated and risu exits with status 1.
 
-	risu Console v1.7.2
-	>> Host.first
-	=> #<Risu::Models::Host id: 1, report_id: 1, name: "10.0.0.1", os: "Linux Kernel 2.6 on Debian 4.0 (etch)", mac: "XX:XX:XX:XX:XX:XX", start: "2011-04-20 16:29:37", end: "2011-04-20 16:32:14", ip: "10.0.0.1", fqdn: "host1.example.com", netbios: "HOST1", local_checks_proto: nil, smb_login_used: nil, ssh_auth_meth: nil, ssh_login_used: nil, pci_dss_compliance: nil, notes: nil>
+6. Explore the data. The console loads the ActiveRecord models (`Host`, `Item`, `Plugin`, `Report` and others); any SQL client works too:
+
+		$ risu --console
+		>> Item.critical_risks.count
+		>> Host.sorted.map(&:ip)
 
 ## Templates
-Several templates are included, but is recommend you build your own based on what you need.
 
-	$ risu -l
-    Available Templates
-        stig_findings_summary - DISA Stig findings summary report
-        pci_compliance - Generates a PCI Compliance Overview Report
-        technical_findings - Generates a Technical Findings Report
-        ms_patch_summary - Generates a Microsoft Patch Summary Report
-        findings_summary_with_pluginid - Generates a Findings Summary with Nessus Plugin ID
-        findings_host - Generates a findings report by host
-        exec_summary - Generates a simple executive summary.
-        finding_statistics - Generates report finding statistics
-        graphs - Generates a report with all the graphs in it
-        findings_summary - Generates a findings summary report
-        assets - Generates a Assets Summary Report
-        cover_sheet - Generates a coversheet with a logo (Example Template)
-        notable_detailed - Notable Vulnerabilities Detailed
-        ms_update_summary - Generates a Microsoft Update Summary Report
-        template - template
-        notable - Notable Vulnerabilities
-        ms_wsus_findings - Generates a report based on the findings of the Patch Management: WSUS Report plugin
-        exec_summary_detailed - Generates a detailed executive summary report
-        host_summary - Generates a Host Summary Report
-	$
+Risu ships with over 40 templates. List them, with descriptions, with:
 
-The templates are written in ruby using [prawn](http://prawn.majesticseacreature.com/), they are fairly easy to make. I will add any templates as requested. See the 'template' example for creating your own template.
+	$ risu --list-templates
 
-# Development
+A few to start with:
+
+| Template | Output |
+| --- | --- |
+| `exec_summary_detailed` | Detailed executive summary with graphs |
+| `technical_findings` | Every finding with description, solution and affected hosts |
+| `findings_host` | Findings grouped by host |
+| `top_25` | The 25 critical remediations with the highest risk score |
+| `exploitablity_summary` | Findings with public exploits, by framework |
+| `actively_exploited` | Findings known to be exploited by malware |
+| `host_findings_csv` | One CSV row per finding and host |
+
+A report with nothing to show (for example `actively_exploited` when no finding is flagged) is skipped rather than written empty.
+
+### Writing your own
+
+A template is a Ruby class with some metadata and a `render` method. PDF templates draw with Prawn; CSV templates write rows. Both have full access to the database models.
+
+```ruby
+module Risu
+	module Templates
+		class CriticalHosts < Risu::Base::TemplateBase
+			include TemplateHelper
+
+			def initialize
+				@template_info = {
+					name: "critical_hosts",
+					author: "you",
+					version: "0.0.1",
+					renderer: "PDF",
+					description: "Hosts with critical findings"
+				}
+			end
+
+			def render(output)
+				heading1 "Hosts with critical findings"
+
+				host_ids = Item.critical_risks.distinct.pluck(:host_id)
+				Host.where(id: host_ids).each do |host|
+					text "#{host.ip}  #{host.fqdn}"
+				end
+			end
+		end
+	end
+end
+```
+
+Risu loads the built-in templates and post-processors, everything in `~/.risu/templates/`, and any directory passed with `--template-path` (which can be repeated):
+
+	$ mkdir -p ~/.risu/templates
+	$ cp critical_hosts.rb ~/.risu/templates/
+	$ risu -t critical_hosts -o critical-hosts.pdf
+
+**Templates are code.** Risu runs every `.rb` file in those directories, so only use directories you trust. It never loads code from the current working directory.
+
+### Engagement-specific content
+
+For data that changes with each engagement, such as phishing results, pen-test findings or recommendations, copy [`docs/risu_engagement.yml.example`](docs/risu_engagement.yml.example) into the assessment directory as `risu_engagement.yml` and enable the sections you need. Templates that support it pick it up automatically.
+
+### Custom rollups
+
+Post-processors subclass `Risu::Base::PostProcessBase` and list the Nessus plugin IDs to merge into one finding. See [`lib/risu/parsers/nessus/postprocess/`](lib/risu/parsers/nessus/postprocess) for examples, and `risu --list-post-process` for the ones available.
+
+## Command reference
+
+	Usage: risu [options] [files_to_parse]
+
+| Option | Description |
+| --- | --- |
+| `files...` | Import one or more `.nessus` files. |
+| `--post-process` | Run the rollup post-processors after the import. |
+| `-t`, `--template NAME` | The template to render. |
+| `-o`, `--output-file FILE` | Where to write the report. |
+| `--template-path DIR` | Also load templates and post-processors from `DIR`. Can be repeated. |
+| `--list-templates` | List the available templates. |
+| `--list-post-process` | List the available post-processors. |
+| `--config-file FILE` | Use `FILE` instead of `./risu.cfg`. |
+| `--create-config-file [FILE]` | Write a blank configuration file (default `./risu.cfg`). |
+| `--test-connection` | Check the database settings. |
+| `--create-tables` | Create the database tables. |
+| `--drop-tables` | Delete the tables and all their data. |
+| `--console` | Open an interactive console with the database models loaded. |
+| `-d`, `--debug` | More verbose output. Database credentials are never printed. |
+| `-v`, `--version` | Show version information. |
+| `-?`, `--help` | Show the help text. |
+
+Risu exits with status 0 on success and 1 on any failure: a file that fails to import, an unknown template, a bad configuration or a report that can't be written.
+
+## Development
+
+	$ git clone https://github.com/hammackj/risu.git
+	$ cd risu
+	$ bundle install
+	$ bundle exec rake test_sqlite
+
+The tests use an in-memory SQLite database. To run one file:
+
+	$ RISU_TEST_ENV=sqlite bundle exec ruby -Itest test/unit/host_test.rb
+
+Release notes are in [`docs/NEWS.markdown`](docs/NEWS.markdown).
+
 Risu is developed and maintained by Jacob Hammack. Parts of the code, tests and documentation are written with the assistance of [Claude Code](https://claude.com/claude-code). All changes are reviewed and approved by the maintainer.
 
-# Contributing
-If you would like to contribute templates/bug fixes/etc to risu. The easiest way is to fork the project on [github](http://github.com/hammackj/risu), make the changes on a branch in your fork and submit a pull request to the project against the `master` branch. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model and release process. Please include unit tests for anything non trivial.
+## Contributing
 
-# Contact / Issues
-If you have any problems, bugs, questions or feature requests please use the [github issue tracker](http://github.com/hammackj/risu/issues).
+Fork the project, make your change on a branch (`feature/*`, `fix/*`, `chore/*` or `docs/*`) and open a pull request against `master`. Please include tests for anything non-trivial. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the release process.
+
+## Issues
+
+Please report bugs, questions and feature requests on the [GitHub issue tracker](https://github.com/hammackj/risu/issues).
+
+## License
+
+Risu is released under the [MIT License](LICENSE). Nessus is a registered trademark of Tenable, Inc.; risu is not affiliated with or endorsed by Tenable.
