@@ -13,6 +13,7 @@
 
 ## Fixes
 
+- Risk scores now take exploit availability into account. The exploit check compared a boolean to the string `"true"` and never matched, and its 0.6 multiplier would have lowered the score. Exploitable findings are now weighted by 1.5, and the formula is documented on `RiskScore.score`. Computing plugin risk scores no longer crashes on plugins that have no findings.
 - `patch_age_priority`, `host_inventory`, the findings-by-age graph and the engagement findings-trend graph now include findings that a rollup post processor replaced. Previously these reports could say no critical or high findings existed after normal post processing. New `Item.original_findings` and `Item.with_original_severity` scopes select original scanner findings by their pre-rollup severity.
 - Running post processing more than once no longer destroys the original severity of rolled up findings or adds duplicate rollup items. Each host has one rollup item per rollup plugin, updated in place, and duplicates left by earlier versions are removed. The downgrade post processor no longer brings back findings that a rollup has replaced.
 - The `potential_vulnerability`, `exploited_by_nessus`, `unsupported_by_vendor` and `default_account` plugin flags are now stored on import. The `unsupported_software` report now finds plugins flagged `unsupported_by_vendor` even when their name does not say "Unsupported" or "SEoL".
