@@ -14,6 +14,7 @@
 
 ## Fixes
 
+- Engagement config files accept unquoted dates (`start_date: 2026-01-01`) and timestamps. They used to fail with `Psych::DisallowedClass`. The file is loaded with `YAML.safe_load`, so aliases, arbitrary Ruby object tags and a top level that is not a mapping are rejected.
 - The CLI exits non-zero when it fails: report generation errors (for example an unwritable output path), unknown templates, invalid or missing configuration, invalid options, database errors, and failed connection tests. Error messages go to stderr. `--help`, `--version` and the list options still exit 0. `Templater#generate` now always re-raises render errors.
 - Regenerating a CSV report replaces the file instead of appending to it. CSV reports are written to a temporary file and moved into place only when rendering succeeds, so a failed render keeps the previous report.
 - Risk scores now take exploit availability into account. The exploit check compared a boolean to the string `"true"` and never matched, and its 0.6 multiplier would have lowered the score. Exploitable findings are now weighted by 1.5, and the formula is documented on `RiskScore.score`. Computing plugin risk scores no longer crashes on plugins that have no findings.

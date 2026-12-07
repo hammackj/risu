@@ -20,6 +20,7 @@
 
 
 require 'yaml'
+require 'date'
 
 module Risu
 	module Base
@@ -107,6 +108,10 @@ module Risu
 				}
 			}
 
+			# Classes allowed in an engagement config besides the basic YAML types:
+			# unquoted dates (2026-01-01) and timestamps (2026-01-01 09:00:00).
+			PERMITTED_CLASSES = [Date, Time].freeze
+
 			# Files to search for in the current working directory
 			SEARCH_FILES = [
 				"risu_engagement.yml",
@@ -122,7 +127,7 @@ module Risu
 				file ||= find_config_file
 
 				if file && File.exist?(file)
-					@data = DEFAULTS.merge(YAML.load(File.open(file)) || {})
+					@data = DEFAULTS.merge(load_file(file))
 				else
 					@data = DEFAULTS.dup
 				end
@@ -154,7 +159,8 @@ module Risu
 				engagement["external_assessment"] == true
 			end
 
-			# @return [String, nil] Date of the external assessment
+			# @return [String, Date, nil] Date of the external assessment, a Date
+			#   when it is written unquoted in the YAML
 			def external_date
 				engagement["external_date"]
 			end
@@ -164,7 +170,8 @@ module Risu
 				engagement["has_unmitigated_findings"] == true
 			end
 
-			# @return [String, nil] Date label for the previous scan
+			# @return [String, Date, nil] Date label for the previous scan, a Date
+			#   when it is written unquoted in the YAML
 			def previous_scan_date
 				engagement["previous_scan_date"]
 			end
@@ -548,12 +555,32 @@ module Risu
 
 			private
 
+			# Safely loads an engagement config file. Only basic YAML types plus
+			# PERMITTED_CLASSES are accepted; aliases and arbitrary object tags
+			# are rejected.
+			#
+			# @param file [String] Path to the config file
+			# @return [Hash] The loaded configuration, empty for an empty file
+			# @raise [ArgumentError] if the top level is not a mapping
+			# @raise [Psych::Exception] for invalid YAML or disallowed classes
+			def load_file(file)
+				loaded = YAML.safe_load(File.read(file), permitted_classes: PERMITTED_CLASSES, aliases: false)
+				return {} if loaded.nil?
+
+				unless loaded.is_a?(Hash)
+					raise ArgumentError, "Engagement config #{file} must be a YAML mapping, got #{loaded.class}"
+				end
+
+				loaded
+			end
+
 			# Coerces a config value into a Date, tolerating nil, blank, and
 			# unparseable strings by falling back to today's date.
 			#
-			# @param value [Date, String, nil] Raw value from the engagement config
+			# @param value [Date, Time, String, nil] Raw value from the engagement config
 			# @return [Date] Parsed date, or Date.today when absent/blank/invalid
 			def parse_config_date(value)
+				return value.to_date if value.is_a?(Time)
 				return value if value.is_a?(Date)
 				str = value.to_s.strip
 				return Date.today if str.empty?
