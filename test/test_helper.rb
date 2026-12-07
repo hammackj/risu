@@ -167,6 +167,27 @@ def setup_test_database run_fixtures=true
 	end
 end
 
+RISU_ROOT = File.expand_path('..', __dir__)
+RISU_BIN = File.join(RISU_ROOT, 'bin', 'risu')
+
+# Runs the real risu CLI in a subprocess, outside of the test environment
+# (RISU_TEST_ENV unset) with HOME pointed at +home+ so a developer's
+# ~/.risu/templates cannot influence the result.
+#
+# @return [Array(String, Process::Status)] combined output and exit status
+def run_risu(args, chdir:, home: chdir, env: {})
+	require 'open3'
+
+	full_env = {
+		'RISU_TEST_ENV' => nil,
+		'HOME' => home,
+		'BUNDLE_GEMFILE' => File.join(RISU_ROOT, 'Gemfile'),
+		'RUBYOPT' => nil
+	}.merge(env)
+
+	Open3.capture2e(full_env, RbConfig.ruby, RISU_BIN, *args, chdir: chdir)
+end
+
 def debug_console
 	@app = Risu::CLI::Application.new
 	@app.consolize do

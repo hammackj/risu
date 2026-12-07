@@ -1,5 +1,11 @@
 # News
 
+# Unreleased
+
+## Security
+
+- Risu no longer requires every `.rb` file in the current working directory at startup. Custom templates and post processors are loaded only from the packaged plugins, `~/.risu/templates/`, and directories given explicitly with the new `--template-path DIR` option.
+
 # 1.8.6 (April 2026)
 
 ## Major Features

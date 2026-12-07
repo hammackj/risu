@@ -37,9 +37,23 @@ module Risu
 				@options[:debug] = false
 				@options[:list_templates] = false
 				@options[:post_process] = false
+				@options[:template_paths] = []
+			end
 
-				@template_manager = Risu::Base::TemplateManager.new "risu/templates"
-				@postprocess_manager = Risu::Base::PostProcessManager.new "risu/parsers/nessus/postprocess"
+			# Lazily builds the template manager so that trusted template
+			# directories given on the command line (--template-path) are known
+			# before any template code is loaded.
+			#
+			# @return [Risu::Base::TemplateManager]
+			def template_manager
+				@template_manager ||= Risu::Base::TemplateManager.new("risu/templates", @options[:template_paths])
+			end
+
+			# Lazily builds the post process manager, see #template_manager.
+			#
+			# @return [Risu::Base::PostProcessManager]
+			def postprocess_manager
+				@postprocess_manager ||= Risu::Base::PostProcessManager.new("risu/parsers/nessus/postprocess", @options[:template_paths])
 			end
 
 			# Creates a blank configuration file
@@ -258,6 +272,10 @@ module Risu
 							@options[:output_file] = option
 						end
 
+						opt.on('--template-path DIR', "Loads custom templates and post processors from DIR (may be repeated). Only use directories you trust; the code in them is executed") do |option|
+							@options[:template_paths] << option
+						end
+
 						opt.on('--list-templates', "Lists all of the templates available to #{APP_NAME}") do |option|
 							@options[:list_templates] = option
 						end
@@ -364,12 +382,12 @@ module Risu
 				parse_options
 
 				if @options[:list_templates]
-					@template_manager.display_templates
+					template_manager.display_templates
 					exit
 				end
 
 				if @options[:list_postprocesses]
-					@postprocess_manager.display_postprocesses
+					postprocess_manager.display_postprocesses
 					exit
 				end
 
@@ -409,7 +427,7 @@ module Risu
 				end
 
 				if !@options[:template].nil? and !@options[:output_file].nil?
-					if @template_manager.find_template_by_name(@options[:template]).nil?
+					if template_manager.find_template_by_name(@options[:template]).nil?
 						puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
 						exit
 					end
@@ -427,7 +445,7 @@ module Risu
 					@findings.reviewers = @report["reviewers"]
 					@findings.extra = @report
 
-					template = Templater.new(@options[:template], @findings, @options[:output_file], @template_manager)
+					template = Templater.new(@options[:template], @findings, @options[:output_file], template_manager)
 					template.generate
 				end
 
@@ -458,7 +476,7 @@ module Risu
 
 					puts "[*] Preforming Post Processing"
 
-					@postprocess_manager.registered_postprocesses.each do |p|
+					postprocess_manager.registered_postprocesses.each do |p|
 						#p = post.new
 						puts "\t[*] Running #{p.info[:description]}"
 						p.run()

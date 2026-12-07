@@ -27,10 +27,18 @@ module Risu
 
 			# Creates new instance of TemplateManager
 			#
+			# Templates are only loaded from trusted locations: the templates
+			# shipped with risu, the user's ~/.risu/templates directory, and any
+			# directories explicitly passed in +extra_paths+ (e.g. --template-path).
+			# The current working directory is never searched, since requiring
+			# every .rb file in it would execute arbitrary code that happens to sit
+			# next to a scan file.
+			#
 			# @param path Path relative to the base_dir of risu
+			# @param extra_paths [Array<String>] Additional trusted template directories
 			#
 			# @return New instance of the template manager with templates loaded.
-			def initialize path
+			def initialize path, extra_paths = []
 				@registered_templates = Array.new
 				@templates = Array.new
 
@@ -38,13 +46,16 @@ module Risu
 
 				load_templates(base_dir + path)
 
-				# Skip the working directory and the user's personal templates dir
-				# while testing so the suite stays hermetic and portable - it should
-				# exercise only the templates shipped in the repo, not whatever a
-				# developer happens to have in ./ or ~/.risu/templates.
+				# Skip the user's personal templates dir while testing so the suite
+				# stays hermetic and portable - it should exercise only the templates
+				# shipped in the repo, not whatever a developer has in ~/.risu/templates.
 				unless ENV["RISU_TEST_ENV"]
-					load_templates(Dir.pwd, false)
-					load_templates(File.expand_path(USER_TEMPLATES_DIR)) if File.exist?(File.expand_path(USER_TEMPLATES_DIR)) && File.directory?(File.expand_path(USER_TEMPLATES_DIR))
+					user_dir = File.expand_path(USER_TEMPLATES_DIR)
+					load_templates(user_dir) if File.directory?(user_dir)
+				end
+
+				Array(extra_paths).each do |extra|
+					load_templates(File.expand_path(extra))
 				end
 			end
 
