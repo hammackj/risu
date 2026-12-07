@@ -51,40 +51,28 @@ module Risu
 						end
 
 						host = Host.where(:id => item.host_id).first
+						next if host.nil?
 
-						solution = plugin.solution ? plugin.solution.gsub("\n", " ").gsub(",", ";") : ""
+						mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
 
-						mac_address = String.new
-
-						if !host.mac.nil?
-							mac_address = host.mac.gsub("\n", " ").gsub(",", ";")
-						else
-							mac_address = "FF:FF:FF:FF:FF:FF"
-						end
-
-						plugin_name = item.plugin_name ? item.plugin_name.gsub(",", ";") : ""
-
-						@output.text "#{host.ip}, #{host.fqdn}, #{host.netbios}, #{mac_address}, #{plugin_name}, #{plugin.risk_factor}, #{plugin.cvss_base_score}, #{solution}"
+						@output.row [
+							host.ip,
+							host.fqdn,
+							host.netbios,
+							mac_address,
+							item.plugin_name,
+							plugin.risk_factor,
+							plugin.cvss_base_score,
+							plugin.solution
+						]
 					end
 				end
-			end
-
-			# Flattens CVS output removing newlines and commas
-			def flatten text
-				if text.nil?
-					return nil
-				end
-
-				output = text.gsub("\n", " ")
-				output = output.gsub(",", ";")
-
-				return "'" + output + "'"
 			end
 
 			# TODO doc
 			#
 			def render output
-				@output.text "IP Address, FQDN, Netbios Name, MAC Address, Finding, Risk Factor, CVSS Base Score, Solution"
+				@output.row ["IP Address", "FQDN", "Netbios Name", "MAC Address", "Finding", "Risk Factor", "CVSS Base Score", "Solution"]
 				csv Plugin.critical_risks.order(cvss_base_score: :desc)
 				csv Plugin.high_risks.order(cvss_base_score: :desc)
 				csv Plugin.medium_risks.order(cvss_base_score: :desc)

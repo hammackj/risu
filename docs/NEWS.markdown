@@ -9,6 +9,7 @@
 
 ## Security
 
+- CSV reports are written with Ruby's CSV library, so commas, quotes and line breaks in scanner data no longer break the column layout. They used to be replaced with `;` or spaces. Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return get a leading `'`, so spreadsheets show them as text instead of running them as formulas. Custom CSV templates should write records with `@output.row [...]`. `@output.text` still writes raw lines.
 - Risu no longer requires every `.rb` file in the current working directory at startup. Custom templates and post processors are loaded only from the packaged plugins, `~/.risu/templates/`, and directories given explicitly with the new `--template-path DIR` option.
 
 ## Fixes

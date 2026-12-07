@@ -37,7 +37,7 @@ module Risu
 			#
 			# @param output_file [String] destination path
 			# @yield the block is evaluated in the renderer, which is also passed
-			#   to it, and writes lines with #text
+			#   to it, and writes records with #row (or raw lines with #text)
 			#
 			# @return [CSVRenderer]
 			def self.generate output_file, &block
@@ -69,6 +69,38 @@ module Risu
 				ensure
 					@io = nil
 				end
+			end
+
+			# Characters that make a spreadsheet treat a cell as a formula (or, for
+			# tab and carriage return, can hide one), per the OWASP CSV injection
+			# guidance.
+			FORMULA_PREFIXES = ["=", "+", "-", "@", "\t", "\r"].freeze
+
+			# Prepares a value for a spreadsheet: text that starts with a formula
+			# character is prefixed with an apostrophe so it is shown as text
+			# rather than evaluated. Numbers are left as numbers and nil becomes
+			# an empty cell.
+			#
+			# This protects the CSV as opened by a spreadsheet; it cannot protect
+			# data that is later re-saved in another format and reopened.
+			#
+			# @param value [Object]
+			#
+			# @return [String, Numeric, nil]
+			def self.spreadsheet_safe value
+				return value if value.nil? || value.is_a?(Numeric)
+
+				value = value.to_s
+				value.start_with?(*FORMULA_PREFIXES) ? "'#{value}" : value
+			end
+
+			# Writes one record. Fields are quoted as needed by Ruby's CSV library
+			# (commas, quotes and line breaks are preserved) and made
+			# spreadsheet safe, see .spreadsheet_safe.
+			#
+			# @param fields [Array] the record's values
+			def row fields
+				@io.write(CSV.generate_line(fields.map { |field| CSVRenderer.spreadsheet_safe(field) }))
 			end
 
 			# Writes a raw line to the report. The text is written as is: callers
