@@ -50,7 +50,7 @@ module Risu
 				@output.text "\n\n\n"
 
 				@output.text "Scan Date:", :style => :bold
-				@output.text "#{Report.scan_date}"
+				@output.text Report.scan_date_text
 				@output.text "\n"
 
 				Host.sorted.each do |host|

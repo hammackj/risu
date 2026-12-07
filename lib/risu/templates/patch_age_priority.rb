@@ -104,7 +104,7 @@ module Risu
 				end
 				@output.font_size(10) do
 					@output.text "\n\n"
-					@output.text Report.scan_date.strftime('%B %d, %Y'), :align => :left
+					@output.text Report.scan_date_text('%B %d, %Y'), :align => :left
 				end
 
 				new_page
