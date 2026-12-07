@@ -14,6 +14,7 @@
 
 ## Fixes
 
+- `risu.cfg` is loaded with `YAML.safe_load` and accepts unquoted dates and timestamps. Report values that are dates or numbers become text, so templates can use them. A configuration whose top level, `database` section or `report` section has the wrong structure exits with a clear error instead of a `NoMethodError`. The `report` section is now optional. Aliases and Ruby object tags are rejected.
 - A host's risk score is now the sum over its original scanner findings, so a rolled-up vulnerability is no longer counted twice (once for the hidden original and once for its rollup). Host scores no longer change when rollups run.
 - Unrecognized XML elements and host properties found during an import are reported again. The CLI prints a one-line count, and `--debug` prints the full list. `NessusDocument#new_tags` was never populated because of a typo.
 - Each `EngagementConfig` gets its own deep copy of the defaults, so changing nested data such as campaigns or pen test findings on one instance no longer affects other instances. `DEFAULTS` is frozen. Loaded files are deep merged with the defaults, so a partial section such as `pen_test: { enabled: true }` keeps the defaults for its other keys.
