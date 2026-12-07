@@ -1,6 +1,6 @@
 # News
 
-# Unreleased
+# 1.12.0 (December 2026)
 
 ## Upgrade Notes
 
