@@ -83,6 +83,57 @@ module Risu
 				end
 			end
 
+			# Database settings that are safe to print in debug output.
+			LOGGABLE_DATABASE_KEYS = ["adapter", "host", "port", "database", "socket", "encoding", "pool", "timeout"].freeze
+
+			# The database settings as they may be shown in debug output.
+			#
+			# Only settings known to hold no secrets are shown with their
+			# values. A connection URL is shown without its user, password and
+			# query string. Any other setting (password, username, SSL keys and
+			# so on) is listed by name only.
+			#
+			# @param database [Hash] the database section of the configuration
+			#
+			# @return [Hash]
+			def self.loggable_database_config database
+				shown = database.slice(*LOGGABLE_DATABASE_KEYS)
+				shown["url"] = redact_database_url(database["url"]) if database.key?("url")
+
+				hidden = database.keys - shown.keys
+				shown["other settings (not shown)"] = hidden.sort unless hidden.empty?
+
+				shown
+			end
+
+			# A database URL without credentials or query parameters.
+			#
+			# @param url [String]
+			#
+			# @return [String] scheme, host, port and path, or "[REDACTED]" when
+			#   the URL cannot be parsed
+			def self.redact_database_url url
+				uri = URI.parse(url.to_s)
+				return "[REDACTED]" if uri.scheme.nil?
+
+				# sqlite3:path/to/file.db style URLs have no authority part.
+				return "#{uri.scheme}:#{uri.opaque}" unless uri.opaque.nil?
+
+				redacted = "#{uri.scheme}://"
+				redacted << "[REDACTED]@" unless uri.userinfo.nil?
+				redacted << uri.host.to_s
+				redacted << ":#{uri.port}" if uri.port && uri.port != uri.default_port
+				redacted << uri.path.to_s
+				redacted << "?[REDACTED]" unless uri.query.nil?
+				redacted
+			rescue URI::Error
+				"[REDACTED]"
+			end
+
+			# Report fields templates print as text. Each defaults to "" when the
+			# configuration leaves it out, so templates never get nil.
+			REPORT_TEXT_FIELDS = ["author", "title", "company", "classification", "network", "owner", "location"].freeze
+
 			# Classes allowed in a configuration file besides the basic YAML
 			# types: unquoted dates (2026-01-01) and timestamps.
 			CONFIG_PERMITTED_CLASSES = [Date, Time].freeze
@@ -102,10 +153,7 @@ module Risu
 						yaml = in_memory_config ? file : File.read(file)
 						@database, @report = parse_config(yaml)
 
-						if @options[:debug]
-							# Never print credentials
-							puts @database.merge("password" => "[REDACTED]").inspect
-						end
+						puts Application.loggable_database_config(@database).inspect if @options[:debug]
 					rescue Psych::Exception, ArgumentError => e
 						$stderr.puts "[!] Error loading configuration! - #{e.message}"
 						exit(1)
@@ -119,10 +167,12 @@ module Risu
 			# Safely parses configuration YAML and checks its structure.
 			#
 			# The top level and the database section must be mappings. The
-			# report section is optional and must be a mapping when present; its
-			# empty values become "" (rather than a "No <field>" placeholder that
-			# would render in reports) and dates and numbers become strings, since
-			# templates use the values as text.
+			# report section is optional and must be a mapping when present. Its
+			# text fields (REPORT_TEXT_FIELDS) default to "" when missing, empty
+			# values become "" (rather than a "No <field>" placeholder that would
+			# render in reports), and dates and numbers become strings, since
+			# templates use the values as text. Other values, such as lists of
+			# stakeholders, are kept as they are.
 			#
 			# @param yaml [String] the configuration YAML
 			# @return [Array(Hash, Hash)] the database and report sections
@@ -144,6 +194,8 @@ module Risu
 				unless report.is_a?(Hash)
 					raise ArgumentError, "the report section must be a mapping, got #{report.class}"
 				end
+
+				report = REPORT_TEXT_FIELDS.to_h { |field| [field, ""] }.merge(report)
 
 				report = report.transform_values do |value|
 					case value

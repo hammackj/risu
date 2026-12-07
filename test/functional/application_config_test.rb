@@ -59,11 +59,21 @@ class ApplicationConfigTest < ActiveSupport::TestCase
 		assert_equal ["a", "b"], report["stakeholders"]
 	end
 
-	test "a missing report section loads as empty" do
+	test "a missing report section loads with empty text fields" do
 		db, report = load(DATABASE)
 
 		assert_equal "sqlite3", db["adapter"]
-		assert_equal({}, report)
+		assert_equal Risu::CLI::Application::REPORT_TEXT_FIELDS.to_h { |field| [field, ""] }, report
+	end
+
+	test "missing report text fields default to empty strings and other values are kept" do
+		_db, report = load("report:\n  title: Assessment\n  stakeholders:\n    - Alice\n    - Bob\n" + DATABASE)
+
+		assert_equal "Assessment", report["title"]
+		assert_equal "", report["classification"]
+		assert_equal "", report["author"]
+		assert_equal ["Alice", "Bob"], report["stakeholders"]
+		assert_equal false, report.key?("reviewers"), "fields that are not text are not invented"
 	end
 
 	test "a Ruby object tag is rejected" do

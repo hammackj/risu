@@ -1,5 +1,18 @@
 # News
 
+# Unreleased
+
+## Security
+
+- `--debug` no longer prints database credentials from a connection URL. It used to redact only a top-level `password` key, so a password in `url: mysql2://user:password@host/db` was printed. Debug output now shows only settings that hold no secrets (adapter, host, port, database, socket, encoding, pool, timeout), the URL without its user, password and query string, and the names but not the values of any other settings.
+
+## Fixes
+
+- The anonymous SMB share helpers used by custom templates (`anon_smb_count`, `anon_smb_section`, `shares_section_has_findings?`) no longer report zero findings when one host has no `smb-login-used` property. A finding is now left out only when its output names the account the scan itself logged in with. Findings from hosts without that login information are kept.
+- PDF reports no longer crash with `undefined method 'upcase' for nil` when `risu.cfg` leaves out the `report` section or some of its fields. The configuration was accepted as valid, but templates got `nil` for the missing title, classification and so on. The report text fields (`author`, `title`, `company`, `classification`, `network`, `owner`, `location`) now default to an empty string. Other values, such as lists of stakeholders, are unchanged.
+- `actively_exploited` and `in_the_news` report the flagged scanner finding on the hosts that actually have it. After post processing they used to report the generic rollup, such as "Missing the latest Java Patches", on every host with any finding in that product, because a rollup carries the flags of all its source plugins. Both reports now use the original findings, including those a rollup replaced.
+- The `default_credentials` report includes every plugin Nessus flags with `default_account`, not only a fixed list of 18 plugin IDs. A default login found by any other plugin used to produce "No default credentials were detected on the network." The list is still used for scans without the flag. Findings that a rollup replaced are reported under their own plugin.
+
 # 1.10.0 (December 2026)
 
 ## Upgrade Notes

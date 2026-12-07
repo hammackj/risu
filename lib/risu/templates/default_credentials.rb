@@ -67,14 +67,10 @@ module Risu
 				header_widths = {0 => 362, 1 => 150}
 				summary_data = []
 
-				default_credential_plugins.each do |plugin_id|
-					next unless item_count_by_plugin_id(plugin_id).positive?
+				findings = default_credential_findings_by_plugin
 
-					items = Item.where(:plugin_id => plugin_id)
-					plugin_name = items.first.plugin_name
-					host_count = items.map(&:host_id).uniq.size
-
-					summary_data.push [plugin_name, host_count.to_s]
+				findings.each do |plugin, items|
+					summary_data.push [plugin.plugin_name, items.map(&:host_id).uniq.size.to_s]
 				end
 
 				table headers, header_widths, summary_data
@@ -84,13 +80,7 @@ module Risu
 
 				heading1 "Detailed Findings"
 
-				default_credential_plugins.each do |plugin_id|
-					next unless item_count_by_plugin_id(plugin_id).positive?
-
-					items = Item.where(:plugin_id => plugin_id)
-					plugin = Plugin.find_by(:id => plugin_id)
-					next if plugin.nil?
-
+				findings.each do |plugin, items|
 					heading2 plugin.plugin_name
 
 					definition "Description", plugin.description.gsub(/[ ]{2,}/, " ") if plugin.description
@@ -103,7 +93,7 @@ module Risu
 
 					data = []
 					items.each do |item|
-						host = Host.find_by(:id => item.host_id)
+						host = item.host
 						next if host.nil?
 
 						plugin_output = String.new
