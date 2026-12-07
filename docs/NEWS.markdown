@@ -4,6 +4,7 @@
 
 ## Fixes
 
+- The `unsupported_software` report now includes unsupported products whose findings a rollup post processor replaced. After `--post-process`, products such as unsupported Java used to disappear from the report because their findings were hidden behind a generic patch rollup. The report now selects findings by their original severity and lists them under their own plugin.
 - A single command that imports scans and renders a report (`risu -t TEMPLATE -o FILE scan.nessus`) now imports and post processes the scans before rendering. The report used to be generated from the database as it was before the import, so a fresh database produced an empty report. If any file fails to import, no report is written and the CLI exits non-zero. An unknown template name is rejected before anything is imported. A file that crashes the importer no longer stops the remaining files from being imported, and an import into a database without tables again says to run `--create-tables`.
 
 ## Removed
