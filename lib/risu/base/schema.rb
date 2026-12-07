@@ -25,6 +25,27 @@ module Risu
 		# Risu database Schema
 		class Schema < ActiveRecord::Migration[7.0]
 
+			# Indexes added after the initial schema, as [table, columns]. They
+			# are created by #up for new databases and by #ensure_indexes for
+			# existing ones.
+			LATER_INDEXES = [
+				[:host_properties, [:host_id, :name]]
+			].freeze
+
+			# Adds any indexes from LATER_INDEXES that an existing database is
+			# missing. Safe to call on every connection; does nothing when the
+			# tables have not been created yet.
+			#
+			# @param connection [ActiveRecord::ConnectionAdapters::AbstractAdapter]
+			def self.ensure_indexes connection = ActiveRecord::Base.connection
+				LATER_INDEXES.each do |table, columns|
+					next unless connection.data_source_exists?(table)
+					next if connection.index_exists?(table, columns)
+
+					connection.add_index(table, columns)
+				end
+			end
+
 			# Creates all of the database tables required by the parser
 			def self.up
 				create_table :policies do |t|
@@ -200,6 +221,7 @@ module Risu
 				add_index :items, :host_id
 				add_index :items, :plugin_id
 				add_index :references, :plugin_id
+				add_index :host_properties, [:host_id, :name]
 
 				#Default data for service descriptions
 				#@TODO Unused ATM, might be better to use a yaml file tho..

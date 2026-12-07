@@ -174,7 +174,12 @@ module Risu
 					# them off makes rollback undefined and lets an interrupted import
 					# corrupt the assessment database.
 					ActiveRecord::Base.establish_connection(@database)
-					ActiveRecord::Base.connection
+					connection = ActiveRecord::Base.connection
+
+					require 'risu/base/schema'
+					Schema.ensure_indexes(connection)
+
+					connection
 				rescue ActiveRecord::AdapterNotSpecified => ans
 					puts "[!] Database adapter not found, please check your configuration file"
 					puts "#{ans.message}\n #{ans.backtrace}" if @options[:debug]

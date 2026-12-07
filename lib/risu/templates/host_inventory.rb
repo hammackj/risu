@@ -37,33 +37,37 @@ module Risu
 
 			# Builds one inventory row per host.
 			#
+			# Severity counts and credential status are loaded for all hosts in
+			# two grouped queries rather than several queries per host.
+			#
 			# @return [Array<Array<String>>] IP, FQDN, OS, Auth, C, H, M, L per host
 			def inventory_rows
-				inventory_data = []
+				# Finding counts, consistent with the Item severity totals: active
+				# rollups are counted and the findings they replaced (severity -1)
+				# are not, so nothing is dropped or double counted.
+				counts = Item.where(:severity => [1, 2, 3, 4]).group(:host_id, :severity).count
 
-				Host.sorted.each do |host|
-					# Auth status
-					auth_prop = host.host_properties.where(:name => "Credentialed_Scan").first
-					auth = if auth_prop.nil?
+				# First Credentialed_Scan property per host
+				credentialed = {}
+				HostProperty.where(:name => "Credentialed_Scan").order(:id).pluck(:host_id, :value).each do |host_id, value|
+					credentialed[host_id] = value unless credentialed.key?(host_id)
+				end
+
+				Host.sorted.map do |host|
+					auth = if !credentialed.key?(host.id)
 						"-"
-					elsif auth_prop.value == "true"
+					elsif credentialed[host.id] == "true"
 						"Y"
 					else
 						"N"
 					end
 
-					# Finding counts, consistent with the Item severity totals: active
-					# rollups are counted and the findings they replaced (severity -1)
-					# are not, so nothing is dropped or double counted.
-					crit = host.items.critical_risks.count
-					high = host.items.high_risks.count
-					med = host.items.medium_risks.count
-					low = host.items.low_risks.count
+					crit, high, med, low = [4, 3, 2, 1].map { |severity| counts.fetch([host.id, severity], 0) }
 
 					os = host.os || "Unknown"
 					os = os[0..35] + "..." if os.length > 38
 
-					inventory_data << [
+					[
 						host.ip || "N/A",
 						host.fqdn || "-",
 						os,
@@ -74,8 +78,6 @@ module Risu
 						low > 0 ? low.to_s : "-"
 					]
 				end
-
-				inventory_data
 			end
 
 			def render output

@@ -2,6 +2,11 @@
 
 # Unreleased
 
+## Performance
+
+- `host_summary` and `host_inventory` build their per-host tables from grouped queries instead of six or more queries per host.
+- Added an index on `host_properties (host_id, name)`. New databases get it from `--create-tables`, and existing databases get it automatically on the next connection.
+
 ## Security
 
 - Risu no longer requires every `.rb` file in the current working directory at startup. Custom templates and post processors are loaded only from the packaged plugins, `~/.risu/templates/`, and directories given explicitly with the new `--template-path DIR` option.
