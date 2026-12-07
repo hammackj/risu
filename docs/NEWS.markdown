@@ -1,5 +1,11 @@
 # News
 
+# Unreleased
+
+## Fixes
+
+- The `default_credentials` report includes every plugin Nessus flags with `default_account`, not only a fixed list of 18 plugin IDs. A default login found by any other plugin used to produce "No default credentials were detected on the network." The list is still used for scans without the flag. Findings that a rollup replaced are reported under their own plugin.
+
 # 1.10.0 (December 2026)
 
 ## Upgrade Notes

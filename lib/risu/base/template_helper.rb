@@ -252,25 +252,46 @@ module Risu
         0
       end
 
-      # Returns array of default credential plugin IDs
+      # Plugins known to report default credentials, for scans that predate
+      # (or omit) Nessus's default_account flag.
+      LEGACY_DEFAULT_CREDENTIAL_PLUGIN_IDS = [
+        10_862, 25_927, 32_315, 65_950, 39_364, 33_852, 11_454, 51_369,
+        26_918, 76_073, 24_745, 11_245, 23_938, 46_786, 46_789, 10_483,
+        81_375, 81_777
+      ].freeze
+
+      # Plugin IDs that report default credentials: the legacy list plus
+      # every plugin the scanner flagged with default_account.
+      #
+      # @return [Array<Integer>]
       def default_credential_plugins
-        [
-          10_862, 25_927, 32_315, 65_950, 39_364, 33_852, 11_454, 51_369,
-          26_918, 76_073, 24_745, 11_245, 23_938, 46_786, 46_789, 10_483,
-          81_375, 81_777
-        ].uniq
+        LEGACY_DEFAULT_CREDENTIAL_PLUGIN_IDS | Plugin.where(default_account: true).pluck(:id)
       end
 
-      # Checks if system has default credentials
-      def default_credentials?
-        plugins = default_credential_plugins
-        default_cred = false
+      # Default credential findings, by their original severity so findings a
+      # rollup replaced are still included under their own plugin.
+      #
+      # @return [ActiveRecord::Relation]
+      def default_credential_findings
+        Item.with_original_severity([0, 1, 2, 3, 4]).where(plugin_id: default_credential_plugins)
+      end
 
-        plugins.each do |plugin_id|
-          default_cred = true if item_count_by_plugin_id(plugin_id).positive?
+      # Default credential findings grouped by plugin, in plugin ID order.
+      #
+      # @return [Array<Array(Plugin, Array<Item>)>]
+      def default_credential_findings_by_plugin
+        items = default_credential_findings.includes(:host).order(:plugin_id, :id).to_a
+        plugins = Plugin.where(id: items.map(&:plugin_id).uniq).index_by(&:id)
+
+        items.group_by(&:plugin_id).filter_map do |plugin_id, plugin_items|
+          plugin = plugins[plugin_id]
+          [plugin, plugin_items] unless plugin.nil?
         end
+      end
 
-        default_cred
+      # Checks if any default credentials were found
+      def default_credentials?
+        default_credential_findings.exists?
       end
 
       # Renders default credentials section
@@ -293,23 +314,9 @@ module Risu
         header_widths = { 0 => (@output.bounds.width - 80), 1 => 80 }
         data = []
 
-        default_credential_plugins.each do |plugin_id|
-          next unless item_count_by_plugin_id(plugin_id).positive?
-
-          items = Item.where(plugin_id: plugin_id)
-
-          plugin_name = items.first.plugin_name
-
-          items.each do |item|
-            hosts = Host.where(id: item.host_id)
-
-            hosts.each do |host|
-              row = []
-              row.push plugin_name
-              row.push host.ip
-
-              data.push row
-            end
+        default_credential_findings_by_plugin.each do |plugin, items|
+          items.map(&:host).compact.uniq.each do |host|
+            data.push [plugin.plugin_name, host.ip]
           end
         end
 
