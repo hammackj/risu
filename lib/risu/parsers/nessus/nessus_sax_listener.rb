@@ -44,7 +44,8 @@ module Risu
 
 				# An array of valid host properties
 				VALID_HOST_PROPERTIES = Set.new(%w[
-					HOST_END mac-address HOST_START operating-system host-ip host-fqdn netbios-name
+					HOST_END mac-address HOST_START operating-system operating-system-conf operating-system-method
+					host-ip host-fqdn netbios-name
 					local-checks-proto smb-login-used ssh-auth-meth ssh-login-used pci-dss-compliance
 					pci-dss-compliance: system-type bios-uuid pcidss:compliance:failed pcidss:compliance:passed
 					pcidss:deprecated_ssl pcidss:expired_ssl_certificate pcidss:high_risk_flaw pcidss:medium_risk_flaw

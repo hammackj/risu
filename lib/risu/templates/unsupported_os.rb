@@ -154,12 +154,19 @@ module Risu
 				end
 				unsupported_os_entry("Windows Server 2012", w2k12_hosts, "October 2023", lifecycle_url)
 
+				# Hosts the OS name could not place, identified by the Windows
+				# version they reported over SMB
+				Host.unsupported_windows_by_smb.each do |release|
+					unsupported_os_entry("#{release[:label]} (Windows #{release[:version]}, identified over SMB)",
+						release[:hosts], release[:eol], lifecycle_url)
+				end
+
 				# AIX
-				unsupported_os_entry("AIX 5.x", Host.os_aix.where("OS LIKE 'AIX 5.%'"), "April 2011",
+				unsupported_os_entry("AIX 5.x", Host.os_aix.os_confident.where("OS LIKE 'AIX 5.%'"), "April 2011",
 					"https://www.ibm.com/support/pages/aix-support-lifecycle-information")
 
 				# FreeBSD
-				unsupported_os_entry("FreeBSD 5.x", Host.os_freebsd.where("OS LIKE 'FreeBSD 5.%'"), "May 2008",
+				unsupported_os_entry("FreeBSD 5.x", Host.os_freebsd.os_confident.where("OS LIKE 'FreeBSD 5.%'"), "May 2008",
 					"https://www.freebsd.org/security/")
 
 				# Debian
