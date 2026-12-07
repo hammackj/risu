@@ -130,6 +130,10 @@ module Risu
 				"[REDACTED]"
 			end
 
+			# Report fields templates print as text. Each defaults to "" when the
+			# configuration leaves it out, so templates never get nil.
+			REPORT_TEXT_FIELDS = ["author", "title", "company", "classification", "network", "owner", "location"].freeze
+
 			# Classes allowed in a configuration file besides the basic YAML
 			# types: unquoted dates (2026-01-01) and timestamps.
 			CONFIG_PERMITTED_CLASSES = [Date, Time].freeze
@@ -163,10 +167,12 @@ module Risu
 			# Safely parses configuration YAML and checks its structure.
 			#
 			# The top level and the database section must be mappings. The
-			# report section is optional and must be a mapping when present; its
-			# empty values become "" (rather than a "No <field>" placeholder that
-			# would render in reports) and dates and numbers become strings, since
-			# templates use the values as text.
+			# report section is optional and must be a mapping when present. Its
+			# text fields (REPORT_TEXT_FIELDS) default to "" when missing, empty
+			# values become "" (rather than a "No <field>" placeholder that would
+			# render in reports), and dates and numbers become strings, since
+			# templates use the values as text. Other values, such as lists of
+			# stakeholders, are kept as they are.
 			#
 			# @param yaml [String] the configuration YAML
 			# @return [Array(Hash, Hash)] the database and report sections
@@ -188,6 +194,8 @@ module Risu
 				unless report.is_a?(Hash)
 					raise ArgumentError, "the report section must be a mapping, got #{report.class}"
 				end
+
+				report = REPORT_TEXT_FIELDS.to_h { |field| [field, ""] }.merge(report)
 
 				report = report.transform_values do |value|
 					case value
