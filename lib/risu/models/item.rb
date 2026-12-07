@@ -31,6 +31,37 @@ module Risu
 
 			class << self
 
+				# Original scanner findings (evidence), including those hidden by a
+				# rollup post processor. Excludes the rollup items themselves.
+				#
+				# Rows imported before rollup_finding existed have NULL there and
+				# are treated as original findings.
+				#
+				# @return [ActiveRecord::Relation] with the query results
+				def original_findings
+					where(:rollup_finding => [false, nil])
+				end
+
+				# Original scanner findings whose original severity is in +severities+.
+				#
+				# A rollup post processor sets a finding's severity to -1 and keeps
+				# its original severity in real_severity; this matches on whichever
+				# applies, so findings stay visible to reports that care about the
+				# underlying vulnerability (its plugin, publication date, ...) rather
+				# than the consolidated rollup.
+				#
+				# @param severities [Integer, Array<Integer>] original severities to match
+				#
+				# @return [ActiveRecord::Relation] with the query results
+				def with_original_severity severities
+					severities = Array(severities)
+
+					original_findings.where(
+						"(items.severity IN (:sev)) OR (items.severity = -1 AND items.real_severity IN (:sev))",
+						:sev => severities
+					)
+				end
+
 				# Queries for all risks in the database
 				#
 				# @return [ActiveRecord::Relation] with the query results
@@ -437,7 +468,7 @@ module Risu
 					today = Date.today
 					brackets = { "<3mo" => 0, "3-6mo" => 0, "6mo-1yr" => 0, "1-3yr" => 0, ">3yr" => 0 }
 
-					Item.where("(severity IN (3, 4) AND rollup_finding = ?) OR (severity = -1 AND real_severity IN (3, 4))", false).select("DISTINCT plugin_id").each do |item|
+					Item.with_original_severity([3, 4]).select("DISTINCT plugin_id").each do |item|
 						plugin = Plugin.find_by(:id => item.plugin_id)
 						next if plugin.nil? || plugin.vuln_publication_date.nil?
 

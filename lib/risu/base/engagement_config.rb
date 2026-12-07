@@ -381,8 +381,10 @@ module Risu
 					persistent += 1 if row["severity"].to_i >= 1
 				end
 
-				# Current total findings (non-rollup, severity > 0)
-				current_total = Item.where("severity > 0").where(:rollup_finding => false)
+				# Current total findings: original scanner findings with an original
+				# severity above informational, including those replaced by a rollup,
+				# to match the per-plugin/per-host rows of the diff file.
+				current_total = Item.with_original_severity([1, 2, 3, 4])
 					.group(:plugin_id, :host_id).count.size
 
 				# New = current findings minus persistent
