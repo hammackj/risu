@@ -185,7 +185,7 @@ class NessusImportIntegrityTest < ActiveSupport::TestCase
 		out, status = run_risu(['--config-file', config, scan], chdir: @dir)
 
 		assert_equal false, status.success?, out
-		assert_match(/Malformed Nessus XML/, out)
+		assert_match(/Malformed XML/, out)
 
 		require 'sqlite3'
 		sqlite = SQLite3::Database.new(db)

@@ -32,32 +32,30 @@ module Risu
 					@document = document
 				end
 
-				# Checks the validness of a Nexpose
+				# The root element of a supported Nexpose Simple XML document
+				ROOT_ELEMENT = "NeXposeSimpleXML"
+
+				# Checks that the document looks like a Nexpose Simple XML file by
+				# streaming up to its root element. This does not load the whole
+				# file; full well-formedness is enforced while parsing, see #parse.
 				#
 				# @return [Boolean] True if valid, False if invalid
 				def valid?
-					if File.exist?(@document)
-						doc = Nokogiri::XML(File.open(@document))
-
-						if doc.root.nil? || doc.root.name.nil?
-							return false
-						end
-
-						if doc.root.name == "NeXposeSimpleXML"
-							return true
-						else
-							return false
-						end
-					else
-						return false
-					end
+					Risu::Parsers::StrictSax.root_element_name(@document) == ROOT_ELEMENT
 				end
 
-				# Invokes the SAX parser on the XML document
+				# Invokes the SAX parser on the XML document.
+				#
+				# The whole import runs in a single database transaction, so a
+				# malformed or truncated document, or a database error part way
+				# through, leaves the database unchanged.
+				#
+				# @raise [Risu::Exceptions::InvalidDocument] if the XML is malformed
+				#   or its root element is not NeXposeSimpleXML
 				def parse
-					listener = SimpleNexpose.new
-					@parser = Nokogiri::XML::SAX::Parser.new(listener)
-					@parser.parse_file @document
+					ActiveRecord::Base.transaction do
+						@parser = Risu::Parsers::StrictSax.parse(SimpleNexpose.new, @document)
+					end
 				end
 
 				# Fixes the ip field if nil and replaces it with the name if its an ip

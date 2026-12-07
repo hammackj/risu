@@ -24,6 +24,8 @@ module Risu
 	end
 end
 
+require 'risu/parsers/strict_sax'
+
 require 'risu/parsers/nessus/nessus_document'
 require 'risu/parsers/nessus/nessus_sax_listener'
 require 'risu/parsers/nessus/postprocess'

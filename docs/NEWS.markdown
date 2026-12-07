@@ -24,7 +24,7 @@
 - Running post processing more than once no longer destroys the original severity of rolled up findings or adds duplicate rollup items. Each host has one rollup item per rollup plugin, updated in place, and duplicates left by earlier versions are removed. The downgrade post processor no longer brings back findings that a rollup has replaced.
 - The `potential_vulnerability`, `exploited_by_nessus`, `unsupported_by_vendor` and `default_account` plugin flags are now stored on import. The `unsupported_software` report now finds plugins flagged `unsupported_by_vendor` even when their name does not say "Unsupported" or "SEoL".
 - CDATA sections in `.nessus` files (for example in `plugin_output`) are imported instead of being dropped.
-- Truncated or malformed `.nessus` files are rejected instead of being partially imported. Each file is imported in a single transaction, so a parse or database error leaves the database unchanged, and the CLI exits non-zero when any file fails to import. The root element check no longer loads the whole file into memory.
+- Truncated or malformed `.nessus` and Nexpose Simple XML files are rejected instead of being partially imported. Each file is imported in a single transaction, so a parse or database error leaves the database unchanged, and the CLI exits non-zero when any file fails to import. The root element check no longer loads the whole file into memory.
 - SQLite connections keep the adapter's journaling and synchronous settings. Risu used to set `journal_mode=OFF` and `synchronous=OFF`, which made rollback undefined and let an interrupted import corrupt the database.
 
 # 1.8.6 (April 2026)
