@@ -9,7 +9,7 @@
 ## Features
 
 - The parser stores the `operating-system-conf` and `operating-system-method` host properties. They are available as `Host#os_confidence`, `Host#os_method` and `Host#os_confident?`, and as the `Host.os_confident` and `Host.os_low_confidence` scopes.
-- Unsupported Windows releases are also found from the Windows version a host reports over SMB (plugin 10785, `Host#smb_windows_version`), for hosts whose OS name does not place them: Nessus listed several possible operating systems, or a single low-confidence guess. `Host.unsupported_windows_by_smb` groups these hosts by release, and they are included in `Host.unsupported_os?`, the unsupported OS text, the `unsupported_os` report and the unsupported OS appendix. A version without a build number, such as the fixed 6.1.0 reported by Samba and macOS, is not treated as Windows.
+- Unsupported Windows releases are also found from the Windows version a host reports over SMB (plugin 10785, `Host#smb_windows_version`), for hosts whose OS name does not place them: Nessus listed several possible operating systems, or a single low-confidence guess. `Host.unsupported_windows_by_smb` groups these hosts by release, and they are included in `Host.unsupported_os?`, the unsupported OS text, the `unsupported_os` report and the unsupported OS appendix. A version without a build number, such as the fixed 6.1.0 reported by Samba and macOS, is not treated as Windows. Hosts already flagged by one of Nessus's unsupported Windows plugins are not listed a second time.
 
 ## Fixes
 

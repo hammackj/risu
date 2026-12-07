@@ -81,6 +81,19 @@ module Risu
 				:os_windows_2k19, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11
 			].freeze
 
+			# Nessus plugins that report an unsupported Windows release directly.
+			# A host one of them flags is already listed in the unsupported OS
+			# reports, so it is not also reported from its SMB version.
+			UNSUPPORTED_WINDOWS_PLUGIN_IDS = [192782, 192813].freeze
+			UNSUPPORTED_WINDOWS_PLUGIN_NAMES = [
+				"Microsoft Windows NT 4.0 Unsupported Installation Detection",
+				"Microsoft Windows 2000 Unsupported Installation Detection",
+				"Microsoft Windows XP Unsupported Installation Detection",
+				"Microsoft Windows Server 2003 Unsupported Installation Detection",
+				"Microsoft Windows 8 Unsupported Installation Detection",
+				"Microsoft Windows Server 2008 Unsupported Version Detection"
+			].freeze
+
 			class << self
 
 				# IDs of hosts whose Nessus OS identification scored below
@@ -121,12 +134,17 @@ module Risu
 				#
 				# Covers hosts the OS name could not place: Nessus gave several
 				# possible operating systems, or a single low-confidence guess.
+				# Hosts flagged by one of the {UNSUPPORTED_WINDOWS_PLUGIN_IDS} or
+				# {UNSUPPORTED_WINDOWS_PLUGIN_NAMES} plugins are left out, since the
+				# reports already list them.
 				#
 				# @return [Array<Hash>] one entry per release found, in
 				#   {UNSUPPORTED_WINDOWS_NT_VERSIONS} order, each with :version
 				#   (e.g. "6.3"), :label, :eol and :hosts; empty when there are none
 				def unsupported_windows_by_smb
 					placed = WINDOWS_VERSION_SCOPES.flat_map { |scope| send(scope).pluck(:id) }.to_set
+					unsupported_plugin_ids = UNSUPPORTED_WINDOWS_PLUGIN_IDS | Plugin.where(:plugin_name => UNSUPPORTED_WINDOWS_PLUGIN_NAMES).pluck(:id)
+					placed.merge(Item.where(:plugin_id => unsupported_plugin_ids).distinct.pluck(:host_id))
 					groups = Hash.new { |hash, key| hash[key] = [] }
 
 					Host.where(:id => Item.where(:plugin_id => SMB_OS_INFO_PLUGIN_ID).select(:host_id)).order(:id).each do |host|

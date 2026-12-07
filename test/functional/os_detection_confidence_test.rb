@@ -25,7 +25,7 @@ require 'test_helper'
 # used when its OS name could not place it.
 class OsDetectionConfidenceTest < ActiveSupport::TestCase
 
-	def self.host_xml(ip, os, conf: nil, method: nil, smb_version: nil)
+	def self.host_xml(ip, os, conf: nil, method: nil, smb_version: nil, unsupported_plugin_id: nil)
 		properties = [%(<tag name="host-ip">#{ip}</tag>)]
 		properties << %(<tag name="operating-system">#{os}</tag>) if os
 		properties << %(<tag name="operating-system-conf">#{conf}</tag>) if conf
@@ -44,6 +44,14 @@ class OsDetectionConfidenceTest < ActiveSupport::TestCase
 				Product Version: #{smb_version}
 				Version Source: NTLMSSP
 			</plugin_output>
+				</ReportItem>
+			ITEM
+		end
+
+		if unsupported_plugin_id
+			item += <<~ITEM
+				<ReportItem port="0" svc_name="general" protocol="tcp" severity="4" pluginID="#{unsupported_plugin_id}" pluginName="Microsoft Windows Server Unsupported Version Detection" pluginFamily="Windows">
+					<plugin_name>Microsoft Windows Server Unsupported Version Detection</plugin_name>
 				</ReportItem>
 			ITEM
 		end
@@ -70,6 +78,7 @@ class OsDetectionConfidenceTest < ActiveSupport::TestCase
 				#{host_xml("192.0.2.7", "Microsoft Windows Server 2019", conf: 70, method: "SinFP")}
 				#{host_xml("192.0.2.8", "Microsoft Windows", conf: 50, method: "Misc", smb_version: "6.1.7601")}
 				#{host_xml("192.0.2.9", "Cisco Catalyst 9200 Series Switches\nNutanix", conf: 59, method: "SinFP", smb_version: "6.1.0")}
+				#{host_xml("192.0.2.10", "Microsoft Windows Server 2012 R2 Standard\nMicrosoft Windows 8.1", conf: 59, method: "SinFP", smb_version: "6.3.9600", unsupported_plugin_id: 192813)}
 			</Report>
 		</NessusClientData_v2>
 	XML
@@ -134,6 +143,11 @@ class OsDetectionConfidenceTest < ActiveSupport::TestCase
 	test "a 6.1.0 SMB version without a build (Samba, macOS) is not treated as Windows" do
 		assert_equal "6.1.0", host("192.0.2.9").smb_windows_version
 		refute_includes Host.unsupported_windows_by_smb.flat_map { |r| r[:hosts].map(&:ip) }, "192.0.2.9"
+	end
+
+	test "a host an unsupported Windows plugin flags is not also reported from its SMB version" do
+		assert_includes Host.where(:id => Item.where(:plugin_id => 192813).select(:host_id)).pluck(:ip), "192.0.2.10"
+		refute_includes Host.unsupported_windows_by_smb.flat_map { |r| r[:hosts].map(&:ip) }, "192.0.2.10"
 	end
 
 	test "SMB-identified releases appear in the unsupported OS text" do
