@@ -37,38 +37,31 @@ module Risu
 				}
 			end
 
-			# Writes out a CSV block for the risks passed.
-			# @param risks, A query from the Plugin model of the risks
-			#
-			def csv risks
-				risks.order(:cvss_base_score).each do |plugin|
-					items = Item.where(:plugin_id => plugin.id).group(:host_id)
+			# Severities reported: Critical, High and Medium.
+			SEVERITIES = [4, 3, 2].freeze
 
-					items.each do |item|
-						# Skip all PostProcssed Items
-						if item.severity == -1
-							next
-						end
+			# Writes one row per finding and host. The risk factor is the
+			# host's own severity for the finding, not the plugin's overall
+			# risk factor, see Item.host_findings.
+			def csv
+				Item.host_findings(SEVERITIES).each do |finding|
+					host = finding[:host]
+					plugin = finding[:plugin]
+					vuln_publication_date = plugin.vuln_publication_date
+					mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
 
-						host = Host.where(:id => item.host_id).first
-						next if host.nil?
-
-						vuln_publication_date = plugin.vuln_publication_date
-						mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
-
-						@output.row [
-							host.ip,
-							host.fqdn,
-							host.netbios,
-							mac_address,
-							item.plugin_name,
-							plugin.risk_factor,
-							plugin.cvss_base_score,
-							plugin.solution,
-							vuln_publication_date&.to_s,
-							is_older_than(vuln_publication_date)&.to_s
-						]
-					end
+					@output.row [
+						host.ip,
+						host.fqdn,
+						host.netbios,
+						mac_address,
+						finding[:plugin_name],
+						finding[:risk_factor],
+						plugin.cvss_base_score,
+						plugin.solution,
+						vuln_publication_date&.to_s,
+						is_older_than(vuln_publication_date)&.to_s
+					]
 				end
 			end
 
@@ -87,13 +80,11 @@ module Risu
                 end
             end
 
-			# TODO doc
-			#
+			# Renders the header and every Critical, High and Medium finding,
+			# highest severity first.
 			def render output
 				@output.row ["IP Address", "FQDN", "Netbios Name", "MAC Address", "Finding", "Risk Factor", "CVSS Base Score", "Solution", "Vulnerability Publication Date", "Older than 3 Months"]
-				csv Plugin.critical_risks.order(cvss_base_score: :desc)
-				csv Plugin.high_risks.order(cvss_base_score: :desc)
-                csv Plugin.medium_risks.order(cvss_base_score: :desc)
+				csv
 			end
 		end
 	end

@@ -37,47 +37,32 @@ module Risu
 				}
 			end
 
-			# Writes out a CSV block for the risks passed.
-			# @param risks, A query from the Plugin model of the risks
-			#
-			def csv risks
-				risks.order(:cvss_base_score).each do |plugin|
-					items = Item.where(:plugin_id => plugin.id).group(:host_id)
+			# Writes one row per finding and host. The risk factor is the
+			# host's own severity for the finding, not the plugin's overall
+			# risk factor, see Item.host_findings.
+			def csv
+				Item.host_findings.each do |finding|
+					host = finding[:host]
+					plugin = finding[:plugin]
+					mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
 
-					items.each do |item|
-						# Skip all PostProcssed Items
-						if item.severity == -1
-							next
-						end
-
-						host = Host.where(:id => item.host_id).first
-						next if host.nil?
-
-						mac_address = host.mac.nil? ? "FF:FF:FF:FF:FF:FF" : host.mac.gsub("\n", " ")
-
-						@output.row [
-							host.ip,
-							host.fqdn,
-							host.netbios,
-							mac_address,
-							item.plugin_name,
-							plugin.risk_factor,
-							plugin.cvss_base_score,
-							plugin.solution
-						]
-					end
+					@output.row [
+						host.ip,
+						host.fqdn,
+						host.netbios,
+						mac_address,
+						finding[:plugin_name],
+						finding[:risk_factor],
+						plugin.cvss_base_score,
+						plugin.solution
+					]
 				end
 			end
 
-			# TODO doc
-			#
+			# Renders the header and every finding, highest severity first.
 			def render output
 				@output.row ["IP Address", "FQDN", "Netbios Name", "MAC Address", "Finding", "Risk Factor", "CVSS Base Score", "Solution"]
-				csv Plugin.critical_risks.order(cvss_base_score: :desc)
-				csv Plugin.high_risks.order(cvss_base_score: :desc)
-				csv Plugin.medium_risks.order(cvss_base_score: :desc)
-				csv Plugin.low_risks.order(cvss_base_score: :desc)
-				csv Plugin.none_risks.order(cvss_base_score: :desc)
+				csv
 			end
 		end
 	end
