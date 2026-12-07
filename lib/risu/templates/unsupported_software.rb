@@ -39,12 +39,19 @@ module Risu
 			# whether or not a rollup post processor has since replaced it.
 			SEVERITIES = [0, 1, 2, 3, 4].freeze
 
-			# Generic "unsupported operating system" detections, suppressed on
-			# hosts where a more specific unsupported software plugin fired.
+			# Generic "unsupported operating system" detections, mapped to the
+			# plugin names that identify a specific release of the same operating
+			# system. On a host where a matching specific detection fired, the
+			# generic one adds nothing and is left out. Any other unsupported
+			# product on the host (an application, or an operating system that
+			# is not listed here) is unrelated, so the generic detection stays.
 			#
 			# 33850  - Unix Operating System Unsupported Version Detection
 			# 108797 - Microsoft Windows Unsupported Version Detection
-			GENERIC_OS_PLUGINS = [33850, 108797].freeze
+			OS_REFINEMENTS = {
+				33850 => /\A(?:VMware ESXi|CentOS|Red Hat Enterprise Linux|Ubuntu|Debian|SUSE|openSUSE|Fedora|Oracle Linux|Amazon Linux|AlmaLinux|Rocky Linux|Scientific Linux|Gentoo|Slackware|Linux Mint|FreeBSD|OpenBSD|NetBSD|(?:Oracle )?Solaris|(?:IBM )?AIX|HP-UX|macOS|Mac OS X|OS X)\b/i,
+				108797 => /\A(?:Microsoft )?Windows (?:Server|XP|Vista|NT|\d)/i
+			}.freeze
 
 			# Findings used as evidence of unsupported software.
 			#
@@ -69,9 +76,9 @@ module Risu
 
 			# Affected hosts for every unsupported software plugin with findings.
 			#
-			# A generic OS detection is dropped from hosts where another
-			# unsupported software plugin fired, and dropped entirely when no
-			# hosts remain.
+			# A generic OS detection is dropped from hosts where a specific
+			# detection of the same operating system (see OS_REFINEMENTS) fired,
+			# and dropped entirely when no hosts remain.
 			#
 			# @return [Hash{Integer => Array<Integer>}] plugin ID => sorted host IDs
 			def plugin_host_map
@@ -81,10 +88,12 @@ module Risu
 					map[plugin_id] << host_id
 				end
 
-				GENERIC_OS_PLUGINS.each do |generic_id|
+				names = Plugin.where(:id => map.keys).pluck(:id, :plugin_name).to_h
+
+				OS_REFINEMENTS.each do |generic_id, pattern|
 					next unless map.key?(generic_id)
 
-					refinements = map.keys - GENERIC_OS_PLUGINS
+					refinements = map.keys.select { |pid| pid != generic_id && names[pid].to_s.match?(pattern) }
 					map[generic_id] -= refinements.flat_map { |pid| map[pid] }
 					map.delete(generic_id) if map[generic_id].empty?
 				end
