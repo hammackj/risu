@@ -106,6 +106,19 @@ module Risu
 				EXPLOIT_FRAMEWORKS.filter_map { |attribute, name| name if exploit_framework?(attribute) }
 			end
 
+			# Whether a public exploit is known for the plugin's vulnerability.
+			#
+			# exploit_available is the source of truth; rollups copy it from
+			# their source plugins. When it is unknown (nil), Nessus's descriptive
+			# exploitability_ease text is used instead.
+			#
+			# @return [Boolean]
+			def exploitable?
+				return exploit_available == true unless exploit_available.nil?
+
+				exploitability_ease.to_s.strip.casecmp?("Exploits are available")
+			end
+
 			# Sets the CVSS base score, converting the value to a float before storage
 			#
 			# @param cvss_base_score [String, Numeric] the CVSS base score to store
