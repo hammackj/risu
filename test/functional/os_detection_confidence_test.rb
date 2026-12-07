@@ -79,6 +79,7 @@ class OsDetectionConfidenceTest < ActiveSupport::TestCase
 				#{host_xml("192.0.2.8", "Microsoft Windows", conf: 50, method: "Misc", smb_version: "6.1.7601")}
 				#{host_xml("192.0.2.9", "Cisco Catalyst 9200 Series Switches\nNutanix", conf: 59, method: "SinFP", smb_version: "6.1.0")}
 				#{host_xml("192.0.2.10", "Microsoft Windows Server 2012 R2 Standard\nMicrosoft Windows 8.1", conf: 59, method: "SinFP", smb_version: "6.3.9600", unsupported_plugin_id: 192813)}
+				#{host_xml("192.0.2.11", "Microsoft Windows Server 2019 Standard", conf: 56, method: "MLSinFP")}
 			</Report>
 		</NessusClientData_v2>
 	XML
@@ -148,6 +149,20 @@ class OsDetectionConfidenceTest < ActiveSupport::TestCase
 	test "a host an unsupported Windows plugin flags is not also reported from its SMB version" do
 		assert_includes Host.where(:id => Item.where(:plugin_id => 192813).select(:host_id)).pluck(:ip), "192.0.2.10"
 		refute_includes Host.unsupported_windows_by_smb.flat_map { |r| r[:hosts].map(&:ip) }, "192.0.2.10"
+	end
+
+	test "os_windows_other includes low-confidence Windows hosts only" do
+		other = Host.os_windows.os_windows_other.pluck(:ip)
+
+		assert_includes other, "192.0.2.11"
+		refute_includes other, "192.0.2.9", "a low-confidence non-Windows guess is not Windows"
+		refute_includes other, "192.0.2.3"
+	end
+
+	test "the Windows chart counts a low-confidence Server 2019 guess as Other Windows" do
+		# Server 2019: only 192.0.2.7, at the threshold. Other Windows: the
+		# low-confidence guesses (.1, .2, .8, .10, .11) and Windows ME (.6).
+		assert_equal({ "Server 2012" => 1, "Server 2019" => 1, "Other Windows" => 6 }, Host.windows_server_os_counts)
 	end
 
 	test "SMB-identified releases appear in the unsupported OS text" do

@@ -692,7 +692,9 @@ module Risu
 					end
 
 					clients = WINDOWS_CLIENT_OS_SCOPES.flat_map { |scope| Host.public_send(scope).pluck(:id) }
-					other = Host.os_windows.os_windows_other.not_os_windows_2k19.pluck(:id) - assigned.to_a - clients
+					# Server 2019 hosts are already in their bucket (assigned); a
+					# low-confidence 2019 guess is "Other Windows" like any other guess.
+					other = Host.os_windows.os_windows_other.pluck(:id) - assigned.to_a - clients
 					counts["Other Windows"] = other.size
 
 					counts.select { |_label, count| count > 0 }
