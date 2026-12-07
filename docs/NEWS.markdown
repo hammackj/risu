@@ -14,6 +14,7 @@
 
 ## Fixes
 
+- Unrecognized XML elements and host properties found during an import are reported again. The CLI prints a one-line count, and `--debug` prints the full list. `NessusDocument#new_tags` was never populated because of a typo.
 - Each `EngagementConfig` gets its own deep copy of the defaults, so changing nested data such as campaigns or pen test findings on one instance no longer affects other instances. `DEFAULTS` is frozen. Loaded files are deep merged with the defaults, so a partial section such as `pen_test: { enabled: true }` keeps the defaults for its other keys.
 - Engagement config files accept unquoted dates (`start_date: 2026-01-01`) and timestamps. They used to fail with `Psych::DisallowedClass`. The file is loaded with `YAML.safe_load`, so aliases, arbitrary Ruby object tags and a top level that is not a mapping are rejected.
 - The CLI exits non-zero when it fails: report generation errors (for example an unwritable output path), unknown templates, invalid or missing configuration, invalid options, database errors, and failed connection tests. Error messages go to stderr. `--help`, `--version` and the list options still exit 0. `Templater#generate` now always re-raises render errors.

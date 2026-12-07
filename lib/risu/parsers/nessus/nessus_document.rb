@@ -75,7 +75,7 @@ module Risu
 						listener.verify_complete!
 					end
 
-					@new_tags == listener.new_tags
+					@new_tags = listener.new_tags.map(&:strip).uniq
 				end
 
 				# Fixes the ip field if nil and replaces it with the name if its an ip

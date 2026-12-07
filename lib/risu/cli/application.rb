@@ -491,6 +491,20 @@ module Risu
 				end
 			end
 
+			# Reports XML elements and host properties the parser did not
+			# recognize: a one line summary normally, the full list with --debug.
+			#
+			# @param new_tags [Array<String>] messages from NessusDocument#new_tags
+			def report_new_tags new_tags
+				return if new_tags.nil? || new_tags.empty?
+
+				if @options[:debug]
+					puts new_tags.join("\n")
+				else
+					puts "[*] #{new_tags.size} unrecognized XML element(s) or host propert(ies) found, run with --debug to list them"
+				end
+			end
+
 			# Handles the parsing of a single file
 			#
 			# @param file The to parse
@@ -525,7 +539,7 @@ module Risu
 					end
 
 					printf "[*] Finished parsing %s. Parse took %.02f seconds\n", file, Time.now - tstart
-					puts nessus_doc.new_tags.uniq.join("\n") #@TODO add a verbose check
+					report_new_tags(nessus_doc.new_tags)
 				rescue Interrupt
 					puts "[!] Parse canceled!"
 					exit(1)
