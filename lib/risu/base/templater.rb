@@ -36,7 +36,14 @@ module Risu
 				@template_manager = template_manager
 			end
 
-			# Generates a report based on the ERB template
+			# Generates the report.
+			#
+			# When the template has no data to report (its report_data? returns
+			# false) no report is written and any existing file at the output
+			# path is removed. When rendering fails the error is raised and the
+			# previous report, if any, is left in place.
+			#
+			# @return [Symbol] :generated, or :skipped when there was no data
 			def generate
 				begin
 					template = @template
@@ -46,10 +53,18 @@ module Risu
 					t = t.class.new
 
 					# Skip generating an output file entirely when the template
-					# reports it has no data worth rendering.
+					# reports it has no data worth rendering. A report left at the
+					# output path by an earlier run no longer describes the data,
+					# so remove it rather than let it pass for the current result.
 					if t.respond_to?(:report_data?) && !t.report_data?
-						puts "[*] Skipping '#{template}' report: no matching data found."
-						return
+						if File.file?(@output_file)
+							File.unlink(@output_file)
+							puts "[*] Skipping '#{template}' report: no matching data found. Removed the previous #{@output_file}."
+						else
+							puts "[*] Skipping '#{template}' report: no matching data found."
+						end
+
+						return :skipped
 					end
 
 					if t.template_info[:renderer] == "CSV"
@@ -71,6 +86,8 @@ module Risu
 					else
 						raise ArgumentError, "Template '#{template}' has unsupported renderer #{t.template_info[:renderer].inspect}"
 					end
+
+					:generated
 				rescue => e
 					STDERR.puts "Templater Error: #{e.message} \n #{e.backtrace.join("\n\t")}\n"
 
