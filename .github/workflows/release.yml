@@ -41,6 +41,24 @@ jobs:
           sha256sum "risu-${VERSION}.gem" > "risu-${VERSION}.gem.sha256"
           sha512sum "risu-${VERSION}.gem" > "risu-${VERSION}.gem.sha512"
 
+      - name: Verify the gem matches the committed checksums
+        run: |
+          # The release PR commits the checksums of the gem it built; builds are
+          # reproducible, so this gem must match them byte for byte.
+          for algo in sha256 sha512; do
+            committed="checksum/risu-${VERSION}.gem.${algo}"
+            if [ ! -f "${committed}" ]; then
+              echo "${committed} is missing; run rake release:prepare in the release PR" >&2
+              exit 1
+            fi
+            expected=$(awk '{print $1}' "${committed}")
+            actual=$(awk '{print $1}' "risu-${VERSION}.gem.${algo}")
+            if [ "${expected}" != "${actual}" ]; then
+              echo "risu-${VERSION}.gem ${algo} ${actual} does not match ${committed} (${expected})" >&2
+              exit 1
+            fi
+          done
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

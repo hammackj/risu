@@ -36,19 +36,15 @@ System dependencies: ghostscript and ImageMagick (for rmagick/gruff).
 
 ## Releases
 
-Releases are cut from `master` by tagging. Do not use `rake release`, which pushes straight to `master`.
+`master` is protected, so a release goes through a PR like any other change.
 
-1. Open a PR that bumps `VERSION` in `lib/risu/version.rb` and adds the release notes to `docs/NEWS.markdown`.
-2. Merge it once CI passes.
-3. Tag the merge commit and push the tag:
-   ```bash
-   git checkout master && git pull
-   git tag -a vX.Y.Z -m "version X.Y.Z"
-   git push origin vX.Y.Z
-   ```
-4. The `Release` workflow runs the tests, checks that the tag matches `VERSION`, builds the gem, and publishes a GitHub release with the `.gem` and its SHA256/SHA512 checksums attached.
+1. Branch from `master` (for example `chore/release-X.Y.Z`), bump `VERSION` in `lib/risu/version.rb`, add a `# X.Y.Z` section to `docs/NEWS.markdown`, and commit.
+2. Run `bundle exec rake release:prepare`. It runs the tests, builds `risu-X.Y.Z.gem`, and commits its SHA256/SHA512 checksums to `checksum/`.
+3. Push the branch, open a PR against `master`, and merge it once CI passes.
+4. On an up to date `master`, run `bundle exec rake release:publish`. It rebuilds the gem, checks it against the committed checksums, tags the merge commit `vX.Y.Z`, pushes the tag, and runs `gem push`. You need to be signed in to RubyGems (`gem signin`) with a key that has the push_rubygem scope.
+5. The pushed tag starts the `Release` workflow. It runs the tests, checks that the tag matches `VERSION` and that the gem it builds matches the committed checksums, and publishes a GitHub release with the `.gem` and its checksums attached.
 
-Publishing to RubyGems is a separate manual step: `gem push risu-X.Y.Z.gem`.
+Gem builds are reproducible (RubyGems 3.6 or later), so the gem on RubyGems, the GitHub release and the checksums reviewed in the PR are the same file. `bundle exec rake release` prints these steps.
 
 ## Hotfixes
 
