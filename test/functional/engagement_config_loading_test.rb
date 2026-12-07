@@ -100,4 +100,53 @@ class EngagementConfigLoadingTest < ActiveSupport::TestCase
 
 		assert_match(/must be a YAML mapping/, error.message)
 	end
+
+	test "DEFAULTS is frozen throughout" do
+		defaults = Risu::Base::EngagementConfig::DEFAULTS
+
+		assert defaults.frozen?
+		assert defaults["phishing"]["campaigns"].frozen?
+		assert defaults["pen_test"]["targets"].frozen?
+	end
+
+	test "mutating nested data on one instance does not leak into another or DEFAULTS" do
+		first = Risu::Base::EngagementConfig.new(File.join(@dir, "missing-1.yml"))
+
+		first.campaigns << { "name" => "synthetic campaign" }
+		first.pen_test_findings << { "title" => "synthetic finding" }
+		first.data["pen_test"]["targets"]["synthetic"] = ["192.0.2.1"]
+		first.recommendations << "synthetic recommendation"
+		first.data["engagement"]["confidentiality_level"] << " (modified)"
+
+		second = Risu::Base::EngagementConfig.new(File.join(@dir, "missing-2.yml"))
+
+		assert_equal [], second.campaigns
+		assert_equal [], second.pen_test_findings
+		assert_equal({}, second.data["pen_test"]["targets"])
+		assert_equal [], second.recommendations
+		assert_equal "Confidential", second.confidentiality_level
+
+		defaults = Risu::Base::EngagementConfig::DEFAULTS
+		assert_equal [], defaults["phishing"]["campaigns"]
+		assert_equal [], defaults["pen_test"]["findings"]
+		assert_equal({}, defaults["pen_test"]["targets"])
+		assert_equal [], defaults["recommendations"]
+	end
+
+	test "a loaded config does not share nested defaults with other instances" do
+		first = load("pen_test:\n  enabled: true\n")
+		first.pen_test_findings << { "title" => "synthetic finding" }
+
+		second = load("pen_test:\n  enabled: true\n")
+
+		assert_equal [], second.pen_test_findings
+	end
+
+	test "nested sections are merged with their defaults" do
+		config = load("pen_test:\n  enabled: true\n")
+
+		assert config.pen_test_enabled?
+		assert_equal "Low", config.data["pen_test"]["overall_risk"]
+		assert_equal [], config.data["pen_test"]["findings"]
+	end
 end

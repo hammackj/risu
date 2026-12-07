@@ -21,6 +21,8 @@
 
 require 'yaml'
 require 'date'
+require 'active_support/core_ext/object/deep_dup'
+require 'active_support/core_ext/hash/deep_merge'
 
 module Risu
 	module Base
@@ -65,9 +67,26 @@ module Risu
 			# Default config filename
 			DEFAULT_FILE = "risu_engagement.yml"
 
-			# Default values for all config sections. Merged with the loaded
-			# YAML so that missing keys don't cause nil errors.
-			DEFAULTS = {
+			# Recursively freezes a structure of hashes, arrays and strings.
+			#
+			# @param value [Object]
+			# @return [Object] the frozen value
+			def self.deep_freeze(value)
+				case value
+				when Hash
+					value.each_value { |v| deep_freeze(v) }
+				when Array
+					value.each { |v| deep_freeze(v) }
+				end
+
+				value.freeze
+			end
+
+			# Default values for all config sections. Deep merged with the loaded
+			# YAML so that missing keys don't cause nil errors. Frozen throughout
+			# so it cannot be modified by accident; every instance works on its
+			# own deep copy.
+			DEFAULTS = deep_freeze({
 				"engagement" => {
 					"external_assessment" => false,
 					"external_date" => nil,
@@ -102,11 +121,11 @@ module Risu
 				"reports" => {
 					"prefix" => "",
 					"filtered" => [],
-					"unfiltered" => [],
-					"csv_filtered" => [],
-					"csv_unfiltered" => []
+					"unfiltered" => []
+					# csv_filtered / csv_unfiltered have no defaults on purpose: when
+					# absent their accessors fall back to the legacy "csv" key.
 				}
-			}
+			})
 
 			# Classes allowed in an engagement config besides the basic YAML types:
 			# unquoted dates (2026-01-01) and timestamps (2026-01-01 09:00:00).
@@ -126,11 +145,8 @@ module Risu
 				file ||= ENV["RISU_ENGAGEMENT_CONFIG"]
 				file ||= find_config_file
 
-				if file && File.exist?(file)
-					@data = DEFAULTS.merge(load_file(file))
-				else
-					@data = DEFAULTS.dup
-				end
+				@data = DEFAULTS.deep_dup
+				@data.deep_merge!(load_file(file)) if file && File.exist?(file)
 			end
 
 			private
