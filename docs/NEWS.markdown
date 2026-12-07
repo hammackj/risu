@@ -1,5 +1,11 @@
 # News
 
+# Unreleased
+
+## Removed
+
+- The unfinished Nexpose Simple XML parser is removed. It imported hosts but silently dropped every vulnerability, so a Nexpose scan looked like a clean assessment, and service fingerprints overwrote the host OS. Nexpose files are now rejected as invalid documents.
+
 # 1.9.0 (December 2026)
 
 ## Upgrade Notes

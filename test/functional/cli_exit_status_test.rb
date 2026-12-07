@@ -169,4 +169,27 @@ class CLIExitStatusTest < ActiveSupport::TestCase
 
 		assert status.success?, out
 	end
+
+	test "a Nexpose Simple XML file is rejected and nothing is imported" do
+		scan = File.join(@dir, 'nexpose.xml')
+		File.write(scan, <<~XML)
+			<NeXposeSimpleXML version="1.0">
+				<devices><device address="192.0.2.10">
+					<fingerprint><description>Linux</description></fingerprint>
+				</device></devices>
+			</NeXposeSimpleXML>
+		XML
+
+		out, status = risu('--config-file', @config, scan)
+
+		assert_equal false, status.success?, out
+		assert_match(/Invalid Document/, out)
+
+		db = SQLite3::Database.new(File.join(@dir, 'risu.db'))
+		begin
+			assert_equal 0, db.get_first_value("SELECT COUNT(*) FROM hosts")
+		ensure
+			db.close
+		end
+	end
 end

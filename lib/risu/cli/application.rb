@@ -556,7 +556,6 @@ module Risu
 					end
 
 					nessus_doc = Risu::Parsers::Nessus::NessusDocument.new file
-					nexpose_doc = Risu::Parsers::Nexpose::NexposeDocument.new file
 
 					# Import each file atomically: a malformed document or a database
 					# error part way through leaves the database unchanged.
@@ -566,11 +565,6 @@ module Risu
 
 							puts "[*] Fixing IP Address field"
 							nessus_doc.fix_ips
-						elsif nexpose_doc.valid? == true
-							nexpose_doc.parse
-
-							puts "[*] Fixing IP Address field"
-							nexpose_doc.fix_ips
 						else
 							raise Risu::Exceptions::InvalidDocument, "[!] Invalid Document - #{file}"
 						end
