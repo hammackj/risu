@@ -1,6 +1,6 @@
 # News
 
-# Unreleased
+# 1.12.1 (December 2026)
 
 ## Fixes
 
