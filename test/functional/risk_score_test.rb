@@ -118,7 +118,7 @@ class RiskScoreTest < ActiveSupport::TestCase
 		end
 
 		Host.all.each do |host|
-			assert_equal Item.where(:host_id => host.id).sum(:risk_score), host.risk_score.to_i, "host #{host.id}"
+			assert_equal Item.original_findings.where(:host_id => host.id).sum(:risk_score), host.risk_score.to_i, "host #{host.id}"
 		end
 	end
 
@@ -128,5 +128,27 @@ class RiskScoreTest < ActiveSupport::TestCase
 		find_risk_score_processor.new.run
 
 		assert_equal 0, Plugin.find(990401).risk_score
+	end
+
+	test "RiskScore host scores are the same before and after a rollup" do
+		host = Host.create!(:name => "192.0.2.100")
+		[990701, 990702].each_with_index do |id, i|
+			Plugin.create!(:id => id, :plugin_name => "Synthetic #{id}", :cvss_base_score => 7.5 + i, :vuln_publication_date => Date.new(2024, 1, 1))
+			Item.create!(:host_id => host.id, :plugin_id => id, :severity => 3, :rollup_finding => false)
+		end
+
+		scorer = find_risk_score_processor.new
+		scorer.run
+		before = host.reload.risk_score
+
+		rollup = Risu::Base::PostProcessBase.new
+		rollup.info = { :description => "Synthetic rollup", :plugin_id => -990700, :plugin_name => "Synthetic Rollup",
+			:item_name => "Update Synthetic", :plugin_ids => [990701, 990702] }
+		rollup.run
+		scorer.run
+
+		assert_operator before, :>, 0
+		assert_equal before, host.reload.risk_score
+		assert_operator Item.where(:host_id => host.id, :rollup_finding => true).first.risk_score, :>, 0
 	end
 end

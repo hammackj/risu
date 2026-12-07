@@ -87,9 +87,15 @@ module Risu
 						end
 					end
 
-					# A Host's RiskScore is the sum of its Items' RiskScores
+					# A Host's RiskScore is the sum of the RiskScores of its original
+					# scanner findings (Item.original_findings).
+					#
+					# Rollup items are left out: they stand in for original findings
+					# that are kept (at severity -1) as evidence, so counting both
+					# would count each rolled up vulnerability twice. With this rule a
+					# host's score is the same whether or not rollups have run.
 					def calculate_host_risk_score
-						sums = Item.group(:host_id).sum(:risk_score)
+						sums = Item.original_findings.group(:host_id).sum(:risk_score)
 
 						#@TODO weighting goes here
 						Host.find_each do |host|
