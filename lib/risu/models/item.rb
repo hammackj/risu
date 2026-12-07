@@ -32,6 +32,19 @@ module Risu
 			# Display name of each finding severity, as Nessus names risk factors.
 			SEVERITY_NAMES = { 4 => "Critical", 3 => "High", 2 => "Medium", 1 => "Low", 0 => "None" }.freeze
 
+			# Narrative for each {Item.risk_band}.
+			RISK_BAND_TEXT = {
+				:excellent => "This implies that only a handful of computers are missing patches, and the current patch management is working well.",
+				:great => "This implies that there is a minor patch management issue. If there is a patch management system, it should be checked for problems. " +
+					"Each host should also be inspected to be certain it can receive patches.",
+				:good => "This implies that there is a substantial patch management issue. If there is a patch management system, it should be checked for problems. " +
+					"Each host should also be inspected to be certain it can receive patches.",
+				:fair => "This implies that there is a significant patch management issue. If there is a patch management system, it should be checked for problems. " +
+					"Each host should also be inspected to be certain it can receive patches.",
+				:poor => "This implies that there is a critical patch management problem on the network. Any patch management solutions should " +
+					"be inspected for issues and they should be corrected as soon as possible. Each host should also be inspected to be certain it can receive patches."
+			}.freeze
+
 			class << self
 
 				# Original scanner findings (evidence), including those hidden by a
@@ -584,8 +597,10 @@ module Risu
 					#patch to fix double counting
 					#unique_hosts_with_critical_and_high = Host.unique_hosts_with_critical.count + Host.unique_hosts_with_high.count
 					#unique_hosts_with_critical_and_high = Host.unique_hosts_with_critical_and_high_count
-					unique_hosts_with_critical_and_high = Host.unique_hosts_with_critical_and_high_count
-					host_percent = (unique_hosts_with_critical_and_high.to_f / Host.count.to_f) * 100
+					host_count = Host.count
+					return 0.0 if host_count.zero?
+
+					(Host.unique_hosts_with_critical_and_high_count.to_f / host_count) * 100
 				end
 
 				def calculate_missing_common_patch_host_percent
@@ -627,6 +642,25 @@ module Risu
 					(hosts.count.to_f / Host.count.to_f) * 100
 				end
 
+				# Patch management rating for the percentage of hosts with critical or
+				# high findings. The bands are continuous, so fractional percentages
+				# such as 5.6 are rated like their neighbours rather than falling
+				# through to :poor.
+				#
+				# @param risk_percent [Numeric] from {Item.calculate_vulnerable_host_percent}
+				#
+				# @return [Symbol] :excellent (under 6%), :great (under 11%), :good
+				#   (under 16%), :fair (up to and including 20%) or :poor
+				def risk_band risk_percent
+					case risk_percent
+						when 0...6 then :excellent
+						when 6...11 then :great
+						when 11...16 then :good
+						when 16..20 then :fair
+						else :poor
+					end
+				end
+
 				# Based on the risk_percent returns a adjective representative
 				#
 				# @param risk_percent Calculated percentage of risk based on {Item::calculate_vulnerable_host_percent}
@@ -634,43 +668,16 @@ module Risu
 				# @deprecated
 				# @return [String] Textual representation of the risk_percent
 				def adjective_for_risk_text risk_percent
-					adjective = case risk_percent
-						when 0..5
-							"excellent"
-						when 6..10
-							"great"
-						when 11..15
-							"good"
-						when 16..20
-							"fair"
-						else
-							"poor"
-					end
+					risk_band(risk_percent).to_s
 				end
 
-				# Builds a sentence based on the risk_percent to describe the risk
-				#
-				# @param risk_percent Calculated percentage of risk based on {Item::calculate_vulnerable_host_percent}
+				# Explains what the risk_percent implies about patch management, for
+				# the same band as {Item.adjective_for_risk_text}.
 				#
 				# @deprecated
-				# @return [String] Sentence describing the implied significance of the risk_percent
+				# @return [String]
 				def risk_text risk_percent
-					percent_text = case risk_percent
-						when 0..5.99
-							"This implies that only a handful of computers are missing patches, and the current patch management is working well."
-						when 6..10.99
-							"This implies that there is a minor patch management issue. If there is a patch management system, it should be checked for problems. " +
-							"Each host should also be inspected to be certain it can receive patches."
-						when 11..15.99
-							"This implies that there is a substantial patch management issue. If there is a patch management system, it should be checked for problems. " +
-							"Each host should also be inspected to be certain it can receive patches."
-						when 16..20
-							"This implies that there is a significant patch management issue. If there is a patch management system, it should be checked for problems. " +
-							"Each host should also be inspected to be certain it can receive patches."
-						else
-							"This implies that there is a critical patch management problem on the network. Any patch management solutions should " +
-							"be inspected for issues and they should be corrected as soon as possible. Each host should also be inspected to be certain it can receive patches."
-					end
+					RISK_BAND_TEXT.fetch(risk_band(risk_percent))
 				end
 
 				# @TODO change Report.title to a real variable

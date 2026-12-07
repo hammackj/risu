@@ -152,8 +152,12 @@ class ItemTest < ActiveSupport::TestCase
 		assert Item.risks_by_service_graph_text.length == 220, "GOT #{Item.risks_by_service_graph_text.length}"
 	end
 
-	test "returns 1079 for Item.risks_by_severity_graph_text.length" do
-		assert Item.risks_by_severity_graph_text.length == 1079, "GOT #{Item.risks_by_severity_graph_text} - #{Item.risks_by_severity_graph_text.length}"
+	test "Item.risks_by_severity_graph_text rates 100% of hosts vulnerable as poor" do
+		text = Item.risks_by_severity_graph_text
+
+		assert_includes text, "has a poor handle on the patch management"
+		assert_includes text, "found on 100% of the total assessed computers"
+		assert_includes text, Item::RISK_BAND_TEXT[:poor]
 	end
 
 	test "returns 12 for Item.all_risks_unique_sorted.to_a.count" do

@@ -29,6 +29,20 @@ module Risu
 			has_many :patches
 			has_many :host_properties
 
+			# Windows server versions shown in the Windows OS chart, in the order a
+			# host is matched: each host is counted in the first one it matches.
+			WINDOWS_SERVER_OS_BUCKETS = [
+				["NT", :os_windows_nt, "Windows NT"],
+				["2000", :os_windows_2k, "Windows 2000"],
+				["Server 2003", :os_windows_2k3, "Windows Server 2003"],
+				["Server 2008", :os_windows_2k8, "Windows Server 2008"],
+				["Server 2012", :os_windows_2k12, "Windows Server 2012"],
+				["Server 2019", :os_windows_2k19, "Windows Server 2019"]
+			].freeze
+
+			# Windows client versions, which have their own chart.
+			WINDOWS_CLIENT_OS_SCOPES = [:os_windows_xp, :os_windows_vista, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11].freeze
+
 			class << self
 
 				# Hosts with an IP address, in numeric address order: IPv4 hosts
@@ -446,6 +460,34 @@ module Risu
 					not_os_osx.not_os_linux.not_os_netbsd.not_os_freebsd.not_os_cisco.not_os_vxworks.not_os_vmware_esx.not_os_windows.not_os_aix
 				end
 
+				# Whether Nessus scanned each host with credentials, from its
+				# Credentialed_Scan host property.
+				#
+				# A host with several Credentialed_Scan properties counts as
+				# credentialed when any of them is "true". Hosts without the property
+				# are left out, and properties of hosts that no longer exist are
+				# ignored.
+				#
+				# @return [Hash{Integer => Boolean}] host ID => credentialed
+				def credentialed_scan_states
+					HostProperty.where(:name => "Credentialed_Scan", :host_id => Host.select(:id))
+						.pluck(:host_id, :value)
+						.each_with_object({}) do |(host_id, value), states|
+							states[host_id] = states[host_id] || value.to_s.strip.casecmp?("true")
+						end
+				end
+
+				# Authenticated and unauthenticated host counts. Hosts without a
+				# Credentialed_Scan property count as unauthenticated, so the two
+				# always add up to Host.count.
+				#
+				# @return [Hash{String => Integer}] "auth" and "unauth" counts
+				def authentication_counts
+					auth = credentialed_scan_states.count { |_host_id, credentialed| credentialed }
+
+					{ "auth" => auth, "unauth" => Host.count - auth }
+				end
+
 				# Generates a pie chart showing authenticated vs unauthenticated scan coverage
 				#
 				# @return [StringIO] Object containing the generated PNG image
@@ -458,23 +500,24 @@ module Risu
 						:background_colors => %w(white white)
 					}
 
-					auth = 0
-					unauth = 0
-
-					HostProperty.where(:name => "Credentialed_Scan").each do |prop|
-						if prop.value == "true"
-							auth += 1
-						else
-							unauth += 1
-						end
-					end
-
-					g.data("Authenticated (#{auth})", auth) if auth > 0
-					g.data("Unauthenticated (#{unauth})", unauth) if unauth > 0
+					auth_coverage_graph_data.each { |label, value| g.data(label, value) }
 
 					image = g.to_image
 					image.format = 'png'
 					StringIO.new(image.to_blob)
+				end
+
+				# The series of the authentication coverage chart.
+				#
+				# @return [Array<Array(String, Integer)>] label and count of each
+				#   non-empty category
+				def auth_coverage_graph_data
+					counts = authentication_counts
+
+					[
+						["Authenticated (#{counts['auth']})", counts["auth"]],
+						["Unauthenticated (#{counts['unauth']})", counts["unauth"]]
+					].select { |_label, value| value > 0 }
 				end
 
 				# @deprecated
@@ -508,29 +551,38 @@ module Risu
                                         StringIO.new(image.to_blob)
                     end
 
+				# Number of hosts per Windows server version, the data behind the
+				# Windows OS chart and its narrative.
+				#
+				# Each host is counted once: in the first WINDOWS_SERVER_OS_BUCKETS
+				# entry it matches, otherwise in "Other Windows" unless it is a
+				# Windows client version.
+				#
+				# @return [Hash{String => Integer}] chart label => host count, for
+				#   versions with at least one host, in WINDOWS_SERVER_OS_BUCKETS order
+				def windows_server_os_counts
+					assigned = Set.new
+					counts = {}
+
+					WINDOWS_SERVER_OS_BUCKETS.each do |label, scope, _name|
+						ids = Host.public_send(scope).pluck(:id).reject { |id| assigned.include?(id) }
+						assigned.merge(ids)
+						counts[label] = ids.size
+					end
+
+					clients = WINDOWS_CLIENT_OS_SCOPES.flat_map { |scope| Host.public_send(scope).pluck(:id) }
+					other = Host.os_windows.os_windows_other.not_os_windows_2k19.pluck(:id) - assigned.to_a - clients
+					counts["Other Windows"] = other.size
+
+					counts.select { |_label, count| count > 0 }
+				end
+
 				# Checks whether there is data available to render the Windows OS graph
 				#
 				# @deprecated
-				# @return [Boolean] true if any Windows OS hosts exist
+				# @return [Boolean] true if any Windows server hosts exist
 				def windows_os_graph_has_data?
-					nt = Host.os_windows_nt.to_a.size
-					w2k = Host.os_windows_2k.to_a.size
-					xp = Host.os_windows_xp.to_a.size
-					w2k3 = Host.os_windows_2k3.to_a.size
-					vista = Host.os_windows_vista.to_a.size
-					w2k8 = Host.os_windows_2k8.to_a.size
-					w2k12 = Host.os_windows_2k12.to_a.size
-					w7 = Host.os_windows_7.to_a.size
-					w8 = Host.os_windows_8.to_a.size
-					w10 = Host.os_windows_10.to_a.size
-					w11 = Host.os_windows_11.to_a.size
-					other = (Host.os_windows.os_windows_other).to_a.size
-
-					if nt == 0 && w2k == 0 && xp == 0 && w2k3 == 0 && vista == 0 && w2k8 == 0 && w2k12 == 0 && w7 == 0 && w8 == 0 && w10 ==0 && w11 == 0 && other == 0
-						return false
-					else
-						return true
-					end
+					windows_server_os_counts.any?
 				end
 
 				# Checks whether there is data available to render the Windows client OS graph
@@ -643,33 +695,7 @@ module Risu
 						:background_colors => %w(white white)
 					}
 
-					nt = Host.os_windows_nt.to_a.size
-					w2k = Host.os_windows_2k.to_a.size
-					#xp = Host.os_windows_xp.to_a.size
-					w2k3 = Host.os_windows_2k3.to_a.size
-					#vista = Host.os_windows_vista.to_a.size
-					w2k8 = Host.os_windows_2k8.to_a.size
-					w2k12 = Host.os_windows_2k12.to_a.size
-					w2k19 = Host.os_windows_2k19.to_a.size
-					# w7 = Host.os_windows_7.to_a.size
-					# w8 = Host.os_windows_8.to_a.size
-					# w10 = Host.os_windows_10.to_a.size
-					# w11 = Host.os_windows_11.to_a.size
-					other = (Host.os_windows.os_windows_other).to_a.size
-
-					g.data("NT", nt) if nt >= 1
-					g.data("2000", w2k) if w2k >= 1
-					#g.data("XP", xp) if xp >= 1
-					g.data("Server 2003", w2k3) if w2k3 >= 1
-					#g.data("Vista", vista) if vista >= 1
-					g.data("Server 2008", w2k8) if w2k8 >= 1
-					g.data("Server 2012", w2k12) if w2k12 >= 1
-					g.data("Server 2019", w2k19) if w2k19 >= 1
-					#g.data("7", w7) if w7 >= 1
-					#.data("8", w8) if w8 >= 1
-					#g.data("10", w10) if w10 >= 1
-					#g.data("11", w11) if w10 >= 1
-					g.data("Other Windows", other) if other >= 1
+					windows_server_os_counts.each { |label, count| g.data(label, count) }
 
 					image = g.to_image
 					image.format = 'png'
@@ -725,52 +751,20 @@ module Risu
 				# @deprecated
 				# @return [String] narrative text describing Windows Server OS distribution
 				def windows_os_graph_text
-					nt = Host.os_windows_nt.to_a.size
-					w2k = Host.os_windows_2k.to_a.size
-					#xp = Host.os_windows_xp.to_a.size
-					w2k3 = Host.os_windows_2k3.to_a.size
-					#vista = Host.os_windows_vista.to_a.size
-					w2k8 = Host.os_windows_2k8.to_a.size
-					w2k12 = Host.os_windows_2k12.to_a.size
-					#w7 = Host.os_windows_7.to_a.size
-					#w8 = Host.os_windows_8.to_a.size
-					#w10 = Host.os_windows_10.to_a.size
-					#w11 = Host.os_windows_11.to_a.size
-					other = (Host.os_windows.os_windows_other).to_a.size
-
-					#windows_os_count = nt + w2k + xp + w2k3 + vista + w7 + w8 + w2k8 + w2k12 + w10 + w11 + other
-					windows_os_count = nt + w2k + w2k3 + w2k8 + w2k12 + other
-
-					nt_percent = (nt.to_f / windows_os_count.to_f) * 100
-					w2k_percent = (w2k.to_f / windows_os_count.to_f) * 100
-					#xp_percent = (xp.to_f / windows_os_count.to_f) * 100
-					w2k3_percent = (w2k3.to_f / windows_os_count.to_f) * 100
-					#vista_percent = (vista.to_f / windows_os_count.to_f) * 100
-
-					w2k8_percent = (w2k8.to_f / windows_os_count.to_f) * 100
-					#w7_percent = (w7.to_f / windows_os_count.to_f) * 100
-					#w8_percent = (w8.to_f / windows_os_count.to_f) * 100
-					#w10_percent = (w10.to_f / windows_os_count.to_f) * 100
-					#w11_percent = (w11.to_f / windows_os_count.to_f) * 100
-					w2k12_percent = (w2k12.to_f / windows_os_count.to_f) * 100
+					counts = windows_server_os_counts
+					total = counts.values.sum
+					names = WINDOWS_SERVER_OS_BUCKETS.to_h { |label, _scope, name| [label, name] }
 
 					text = "This graph shows the percentage of the different Microsoft Windows based operating systems " +
 					"found on the #{Report.title} network.\n\n"
 
-					# @TODO this should be a table sorted by %
-					text << "#{nt_percent.round.to_i}% (#{nt}) of the network is Windows NT.\n" if nt_percent > 0
-					text << "#{w2k_percent.round.to_i}% (#{w2k}) of the network is Windows 2000.\n" if w2k_percent > 0
-					#text << "#{xp_percent.round.to_i}% (#{xp}) of the network is Windows XP.\n" if xp_percent > 0
-					text << "#{w2k3_percent.round.to_i}% (#{w2k3}) of the network is Windows Server 2003.\n" if w2k3_percent > 0
-					#text << "#{vista_percent.round.to_i}% (#{vista}) of the network is Windows Vista.\n" if vista_percent > 0
-					text << "#{w2k8_percent.round.to_i}% (#{w2k8}) of the network is Windows Server 2008.\n" if w2k8_percent > 0
-					#text << "#{w7_percent.round.to_i}% (#{w7}) of the network is Windows 7.\n" if w7_percent > 0
-					#text << "#{w8_percent.round.to_i}% (#{w8}) of the network is Windows 8.\n" if w8_percent > 0
-					#text << "#{w10_percent.round.to_i}% (#{w10}) of the network is Windows 10.\n" if w10_percent > 0
-					#text << "#{w11_percent.round.to_i}% (#{w11}) of the network is Windows 11.\n" if w11_percent > 0
-					text << "#{w2k12_percent.round.to_i}% (#{w2k12}) of the network is Windows Server 2012.\n" if w2k12_percent > 0
+					counts.each do |label, count|
+						percent = (count.to_f / total * 100).round.to_i
+						name = names.fetch(label, "another version of Windows")
+						text << "#{percent}% (#{count}) of the network is #{name}.\n"
+					end
 
-					text << "\n\n" << unsupported_os_windows if nt > 0 or w2k > 0 # or xp > 0
+					text << "\n\n" << unsupported_os_windows if counts.key?("NT") || counts.key?("2000")
 
 					return text
 				end

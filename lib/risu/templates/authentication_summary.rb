@@ -53,33 +53,18 @@ module Risu
 				@output.text "\n"
 
 
-				credentialied_scans = HostProperty.where(:name => "Credentialed_Scan")
-				auth = []
-				unauth = []
-
-				credentialied_scans.each do |s|
-					if s.value == "true"
-						auth.push(s.host_id)
-					else
-						unauth.push(s.host_id)
-					end
-				end
-
-				auth_hosts = []
-
-				auth.each do |h|
-					host = Host.find_by(:id => h)
-					auth_hosts.push host.ip if host
-				end
+				credentialed = Host.credentialed_scan_states
+				counts = Host.authentication_counts
+				auth_hosts = Host.sorted.select { |host| credentialed[host.id] }.map(&:ip)
 
 				@output.text "Authenticated Count:", :style => :bold
-				@output.text "#{auth.size}"
+				@output.text "#{counts['auth']}"
 				@output.text "\n"
 				@output.text "#{auth_hosts.join(", ")}"
 				@output.text "\n"
 
 				@output.text "UnAuthenticated Count:", :style => :bold
-				@output.text "#{unauth.size}"
+				@output.text "#{counts['unauth']}"
 				@output.text "\n"
 
 				results = Array.new
@@ -90,10 +75,10 @@ module Risu
 				Host.sorted.each do |host|
 					row = Array.new
 
-					authenticated = nil
-
-					if !host.host_properties.where(:name => "Credentialed_Scan").first.nil?
-						authenticated = host.host_properties.where(:name => "Credentialed_Scan").first.value
+					authenticated = case credentialed[host.id]
+						when true then "true"
+						when false then "false"
+						else "unknown"
 					end
 
 					os = host.os

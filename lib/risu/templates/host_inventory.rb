@@ -47,16 +47,12 @@ module Risu
 				# are not, so nothing is dropped or double counted.
 				counts = Item.where(:severity => [1, 2, 3, 4]).group(:host_id, :severity).count
 
-				# First Credentialed_Scan property per host
-				credentialed = {}
-				HostProperty.where(:name => "Credentialed_Scan").order(:id).pluck(:host_id, :value).each do |host_id, value|
-					credentialed[host_id] = value unless credentialed.key?(host_id)
-				end
+				credentialed = Host.credentialed_scan_states
 
 				Host.sorted.map do |host|
 					auth = if !credentialed.key?(host.id)
 						"-"
-					elsif credentialed[host.id] == "true"
+					elsif credentialed[host.id]
 						"Y"
 					else
 						"N"
