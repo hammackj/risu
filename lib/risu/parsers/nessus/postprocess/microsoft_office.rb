@@ -167,7 +167,6 @@ module Risu
 178169, #HIGH, Security Updates for Microsoft Office Products (July 2023)
 175337, #HIGH, Security Updates for Microsoft Excel Products (May 2023)
 175346, #HIGH, Security Updates for Microsoft Word Products (May 2023)
-175408, #HIGH, Microsoft Teams < 1.6.0.11166 Information Disclosure
 171449, #CRITICAL, Security Updates for Microsoft Word Products (February 2023)
 172607, #CRITICAL, Security Updates for Outlook C2R Elevation of Privilege (March 2023)
 178203, #HIGH, Security Updates for Outlook C2R Multiple Vulnerabilities (July 2023)
@@ -194,7 +193,6 @@ module Risu
 169891, #HIGH, Security Updates for Microsoft Office Products C2R (January 2023)
 172606, #HIGH, Security Updates for Microsoft Excel Products C2R (March 2023)
 181345, #CRITICAL, Security Updates for Microsoft Office Products C2R Multiple Vulnerabilities (September 2023)
-179635, #CRITICAL, Microsoft Teams < 1.6.0.18681 RCE
 162044, #HIGH, Security Updates for Microsoft Office Products C2R (January 2022)
 162045, #HIGH, Security Updates for Microsoft Excel Products C2R (January 2022)
 162046, #HIGH, Security Updates for Microsoft Excel Products C2R (May 2022)
