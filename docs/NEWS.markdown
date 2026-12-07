@@ -2,6 +2,10 @@
 
 # Unreleased
 
+## Fixes
+
+- A single command that imports scans and renders a report (`risu -t TEMPLATE -o FILE scan.nessus`) now imports and post processes the scans before rendering. The report used to be generated from the database as it was before the import, so a fresh database produced an empty report. If any file fails to import, no report is written and the CLI exits non-zero. An unknown template name is rejected before anything is imported. A file that crashes the importer no longer stops the remaining files from being imported, and an import into a database without tables again says to run `--create-tables`.
+
 ## Removed
 
 - The unfinished Nexpose Simple XML parser is removed. It imported hosts but silently dropped every vulnerability, so a Nexpose scan looked like a clean assessment, and service fingerprints overwrote the host OS. Nexpose files are now rejected as invalid documents.

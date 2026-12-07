@@ -165,8 +165,10 @@ class NessusImportIntegrityTest < ActiveSupport::TestCase
 
 		app = Risu::CLI::Application.new
 
+		# The error reaches the caller (Application#run records the file as
+		# failed and carries on with the others) after the rollback.
 		Risu::Parsers::Nessus::NessusDocument.stub(:new, doc) do
-			assert_raises(SystemExit) do
+			assert_raises(ActiveRecord::StatementInvalid) do
 				capture_io { app.parse_file(path) }
 			end
 		end

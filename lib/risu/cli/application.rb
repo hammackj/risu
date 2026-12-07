@@ -457,12 +457,47 @@ module Risu
 					exit
 				end
 
-				if !@options[:template].nil? and !@options[:output_file].nil?
-					if template_manager.find_template_by_name(@options[:template]).nil?
-						$stderr.puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
-						exit(1)
-					end
+				generate_report = !@options[:template].nil? && !@options[:output_file].nil?
 
+				# Check the template before importing anything, so a typo does not
+				# leave the user waiting for an import that cannot produce a report.
+				if generate_report && template_manager.find_template_by_name(@options[:template]).nil?
+					$stderr.puts "[!] Template \"#{@options[:template]}\" does not exist. Please check the name"
+					exit(1)
+				end
+
+				# Import and post-process first so the report reflects the files
+				# given on this command line.
+				failed_files = []
+
+				ARGV.each do |file|
+					begin
+						parse_file file
+
+					rescue Risu::Exceptions::InvalidDocument => id
+						puts "[!] #{id.message} - #{file}"
+						failed_files << file
+						next
+					rescue ActiveRecord::StatementInvalid
+						$stderr.puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
+						exit(1)
+					rescue => e
+						$stderr.puts "[!] Error importing #{file}: #{e.class}: #{e.message}"
+						$stderr.puts e.backtrace.join("\n") if @options[:debug]
+						failed_files << file
+						next
+					end
+				end
+
+				process_post_processing
+
+				unless failed_files.empty?
+					$stderr.puts "[!] Failed to import #{failed_files.size} file(s), no data was imported from them: #{failed_files.join(', ')}"
+					$stderr.puts "[!] Not generating the #{@options[:template]} report because the import was incomplete" if generate_report
+					exit(1)
+				end
+
+				if generate_report
 					@findings = Report
 
 					@findings.author = @report["author"]
@@ -483,34 +518,6 @@ module Risu
 						$stderr.puts "[!] Failed to generate #{@options[:template]} report: #{e.message}"
 						exit(1)
 					end
-				end
-
-				failed_files = []
-
-				ARGV.each do |file|
-					begin
-						parse_file file
-
-					rescue Risu::Exceptions::InvalidDocument => id
-						puts "[!] #{id.message} - #{file}"
-						failed_files << file
-						next
-					rescue ActiveRecord::StatementInvalid
-						$stderr.puts "[!] Please run #{Risu::APP_NAME} --create-tables, to create the required database schema!"
-						exit(1)
-					rescue => e
-						puts e.inspect
-						puts "[!] Error: #{file}"
-						failed_files << file
-						next
-					end
-				end
-
-				process_post_processing
-
-				unless failed_files.empty?
-					puts "[!] Failed to import #{failed_files.size} file(s), no data was imported from them: #{failed_files.join(', ')}"
-					exit(1)
 				end
 			end
 
@@ -543,9 +550,13 @@ module Risu
 				end
 			end
 
-			# Handles the parsing of a single file
+			# Imports a single file in one transaction.
 			#
-			# @param file The to parse
+			# @param file [String] path of the file to import
+			#
+			# @raise [Risu::Exceptions::InvalidDocument] when the file is missing
+			#   or is not a valid .nessus document; any other import error is
+			#   raised as is. In both cases nothing from the file is imported.
 			def parse_file file
 				begin
 					puts "[*] Parsing #{file}..."
@@ -574,16 +585,6 @@ module Risu
 					report_new_tags(nessus_doc.new_tags)
 				rescue Interrupt
 					puts "[!] Parse canceled!"
-					exit(1)
-				rescue Risu::Exceptions::InvalidDocument
-					raise
-				#rescue Mysql2::Error => m
-				#	if m.errno == 1146
-				#		puts "[!] Error: Tables were not created. Please run #{Risu::APP_NAME} --create-tables"
-				#		exit(1)
-				#	end
-				rescue => e
-					puts "[!] #{e.message}\n #{e.backtrace.join("\n")}\n"
 					exit(1)
 				end
 			end
