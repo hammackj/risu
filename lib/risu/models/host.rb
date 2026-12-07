@@ -81,6 +81,35 @@ module Risu
 				:os_windows_2k19, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11
 			].freeze
 
+			# Windows 10, 11 and Server 2016 and later all report NT version 10.0
+			# over SMB and are told apart by build. Builds that only ever shipped
+			# as one product are listed here with that product's name. Builds
+			# shared by a client and a server release are left out, because the
+			# build alone cannot say which one a host runs: 14393 (Windows 10 1607
+			# / Server 2016), 16299, 17134, 18362, 18363, 19041 and 19042 (Windows
+			# 10 and the matching Server semi-annual releases), 17763 (Windows 10
+			# 1809 / Server 2019) and 26100 (Windows 11 24H2 / Server 2025).
+			WINDOWS_NT10_BUILD_PRODUCTS = {
+				10240 => "Microsoft Windows 10",
+				10586 => "Microsoft Windows 10",
+				15063 => "Microsoft Windows 10",
+				19043 => "Microsoft Windows 10",
+				19044 => "Microsoft Windows 10",
+				19045 => "Microsoft Windows 10",
+				20348 => "Microsoft Windows Server 2022",
+				22000 => "Microsoft Windows 11",
+				22621 => "Microsoft Windows 11",
+				22631 => "Microsoft Windows 11",
+				25398 => "Microsoft Windows Server 23H2",
+				26200 => "Microsoft Windows 11"
+			}.freeze
+
+			# Host property risu adds when a host's OS name was confirmed or
+			# corrected from its SMB build ({WINDOWS_NT10_BUILD_PRODUCTS}). Its
+			# value is the SMB Product Version. Nessus's own OS name stays in the
+			# operating-system property.
+			OS_FROM_SMB_BUILD_PROPERTY = "risu-os-from-smb-build"
+
 			# Nessus plugins that report an unsupported Windows release directly.
 			# A host one of them flags is already listed in the unsupported OS
 			# reports, so it is not also reported from its SMB version.
@@ -99,14 +128,20 @@ module Risu
 				# IDs of hosts whose Nessus OS identification scored below
 				# {OS_CONFIDENCE_THRESHOLD}. Hosts parsed before risu stored the
 				# score have no operating-system-conf property and are not included,
-				# so older databases keep their previous results.
+				# so older databases keep their previous results. Neither are hosts
+				# whose OS name was confirmed by their SMB build
+				# ({OS_FROM_SMB_BUILD_PROPERTY}).
 				#
 				# The score is compared in Ruby rather than with a SQL CAST, which
 				# is written differently in SQLite and MySQL.
 				#
 				# @return [Array<Integer>]
 				def low_confidence_os_host_ids
+					confirmed = HostProperty.where(:name => OS_FROM_SMB_BUILD_PROPERTY).pluck(:host_id).to_set
+
 					HostProperty.where(:name => "operating-system-conf").pluck(:host_id, :value).filter_map do |host_id, value|
+						next if confirmed.include?(host_id)
+
 						score = Integer(value.to_s.strip, exception: false)
 						host_id if score.nil? || score < OS_CONFIDENCE_THRESHOLD
 					end.uniq
@@ -163,6 +198,28 @@ module Risu
 					UNSUPPORTED_WINDOWS_NT_VERSIONS.filter_map do |version, release|
 						{ :version => version, :hosts => groups[version] }.merge(release) if groups.key?(version)
 					end
+				end
+
+				# The Windows product an SMB Product Version proves, or nil.
+				#
+				# @param version [String, nil] e.g. "10.0.20348"
+				# @return [String, nil] e.g. "Microsoft Windows Server 2022"; nil for
+				#   versions other than 10.0, unknown builds and builds shared by a
+				#   client and a server release
+				def windows_product_for_smb_version(version)
+					major, minor, build = version.to_s.split(".").map { |part| Integer(part, 10, exception: false) }
+					return nil unless major == 10 && minor == 0 && build
+
+					WINDOWS_NT10_BUILD_PRODUCTS[build]
+				end
+
+				# Applies {#apply_smb_windows_build!} to every host that reported a
+				# Windows version over SMB, for databases parsed before risu did this
+				# during the import.
+				#
+				# @return [Integer] the number of hosts whose OS name was changed
+				def apply_smb_windows_builds!
+					where(:id => Item.where(:plugin_id => SMB_OS_INFO_PLUGIN_ID).select(:host_id)).to_a.count(&:apply_smb_windows_build!)
 				end
 
 				# Hosts with an IP address, in numeric address order: IPv4 hosts
@@ -1263,10 +1320,54 @@ module Risu
 			# Whether this host's OS name can be relied on.
 			#
 			# @return [Boolean] false only when Nessus scored the identification
-			#   below {OS_CONFIDENCE_THRESHOLD}
+			#   below {OS_CONFIDENCE_THRESHOLD} and the SMB build did not confirm
+			#   the OS name ({OS_FROM_SMB_BUILD_PROPERTY})
 			def os_confident?
+				return true if host_properties.exists?(:name => OS_FROM_SMB_BUILD_PROPERTY)
+
 				confidence = os_confidence
 				confidence.nil? ? !host_properties.exists?(:name => "operating-system-conf") : confidence >= OS_CONFIDENCE_THRESHOLD
+			end
+
+			# Confirms or corrects this host's OS name from the Windows build it
+			# reported over SMB.
+			#
+			# Nessus sometimes names a Windows server after a client release, for
+			# example "Microsoft Windows 11" from a TCP/IP fingerprint, on a host
+			# whose SMB Product Version is 10.0.20348 (Windows Server 2022). When
+			# the build belongs to only one product
+			# ({WINDOWS_NT10_BUILD_PRODUCTS}) and the OS name is blank or a
+			# Windows name that does not already name that product, the OS name
+			# is replaced with the product. Either way the host is marked with
+			# {OS_FROM_SMB_BUILD_PROPERTY}, so it counts as confidently
+			# identified. Nessus's original name stays in the operating-system
+			# host property.
+			#
+			# Builds shared by a client and a server release, and hosts whose OS
+			# name is not Windows, are left alone.
+			#
+			# @return [Boolean] true if the OS name was changed
+			def apply_smb_windows_build!
+				version = smb_windows_version
+				product = Host.windows_product_for_smb_version(version)
+				return false if product.nil?
+
+				current = os.to_s.strip
+				return false unless current.empty? || current =~ /windows/i
+
+				# A single OS name that already names the product is kept, since it
+				# is usually more specific (e.g. "Microsoft Windows 11 Enterprise").
+				# Several possible OS names are separated by commas.
+				matches = !current.include?(",") && current.downcase.include?(product.delete_prefix("Microsoft ").downcase)
+
+				transaction do
+					update_columns(:os => product) unless matches
+
+					property = host_properties.find_or_initialize_by(:name => OS_FROM_SMB_BUILD_PROPERTY)
+					property.update!(:value => version)
+				end
+
+				!matches
 			end
 
 			# The Windows Product Version this host reported over SMB, e.g.
