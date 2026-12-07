@@ -51,29 +51,12 @@ module Risu
 			end
 
 			# Counts the number of authenticated and unauthenticated scan targets based
-			# on the Credentialed_Scan host property set by Nessus.
+			# on the Credentialed_Scan host property set by Nessus. Hosts without
+			# the property count as unauthenticated.
 			#
 			# @return [Hash{String => Integer}] hash with "auth" and "unauth" counts
 			def authenticated_count
-				count = { "auth" => 0, "unauth" => 0 }
-
-				total_hosts = Host.count
-				hosts_with_prop = 0
-
-				HostProperty.where(:name => "Credentialed_Scan").each do |prop|
-					hosts_with_prop += 1
-					if prop.value == "true"
-						count["auth"] += 1
-					else
-						count["unauth"] += 1
-					end
-				end
-
-				# Hosts with no Credentialed_Scan property recorded are treated as
-				# unauthenticated so the totals always reconcile with Host.count.
-				count["unauth"] += (total_hosts - hosts_with_prop) if total_hosts > hosts_with_prop
-
-				return count
+				Host.authentication_counts
 			end
 		end
 	end

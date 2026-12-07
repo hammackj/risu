@@ -446,6 +446,34 @@ module Risu
 					not_os_osx.not_os_linux.not_os_netbsd.not_os_freebsd.not_os_cisco.not_os_vxworks.not_os_vmware_esx.not_os_windows.not_os_aix
 				end
 
+				# Whether Nessus scanned each host with credentials, from its
+				# Credentialed_Scan host property.
+				#
+				# A host with several Credentialed_Scan properties counts as
+				# credentialed when any of them is "true". Hosts without the property
+				# are left out, and properties of hosts that no longer exist are
+				# ignored.
+				#
+				# @return [Hash{Integer => Boolean}] host ID => credentialed
+				def credentialed_scan_states
+					HostProperty.where(:name => "Credentialed_Scan", :host_id => Host.select(:id))
+						.pluck(:host_id, :value)
+						.each_with_object({}) do |(host_id, value), states|
+							states[host_id] = states[host_id] || value.to_s.strip.casecmp?("true")
+						end
+				end
+
+				# Authenticated and unauthenticated host counts. Hosts without a
+				# Credentialed_Scan property count as unauthenticated, so the two
+				# always add up to Host.count.
+				#
+				# @return [Hash{String => Integer}] "auth" and "unauth" counts
+				def authentication_counts
+					auth = credentialed_scan_states.count { |_host_id, credentialed| credentialed }
+
+					{ "auth" => auth, "unauth" => Host.count - auth }
+				end
+
 				# Generates a pie chart showing authenticated vs unauthenticated scan coverage
 				#
 				# @return [StringIO] Object containing the generated PNG image
@@ -458,23 +486,24 @@ module Risu
 						:background_colors => %w(white white)
 					}
 
-					auth = 0
-					unauth = 0
-
-					HostProperty.where(:name => "Credentialed_Scan").each do |prop|
-						if prop.value == "true"
-							auth += 1
-						else
-							unauth += 1
-						end
-					end
-
-					g.data("Authenticated (#{auth})", auth) if auth > 0
-					g.data("Unauthenticated (#{unauth})", unauth) if unauth > 0
+					auth_coverage_graph_data.each { |label, value| g.data(label, value) }
 
 					image = g.to_image
 					image.format = 'png'
 					StringIO.new(image.to_blob)
+				end
+
+				# The series of the authentication coverage chart.
+				#
+				# @return [Array<Array(String, Integer)>] label and count of each
+				#   non-empty category
+				def auth_coverage_graph_data
+					counts = authentication_counts
+
+					[
+						["Authenticated (#{counts['auth']})", counts["auth"]],
+						["Unauthenticated (#{counts['unauth']})", counts["unauth"]]
+					].select { |_label, value| value > 0 }
 				end
 
 				# @deprecated
