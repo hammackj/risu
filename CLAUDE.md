@@ -18,8 +18,9 @@ ruby -Itest test/unit/host_test.rb
 # Build the gem
 rake build
 
-# Full release (build, checksum, tag, push)
-rake release
+# Release (see CONTRIBUTING.md): on the release branch, then on master after the PR merges
+rake release:prepare   # tests, build gem, commit checksums
+rake release:publish   # verify gem against checksums, tag, push tag, gem push
 ```
 
 **System dependencies**: ghostscript, ImageMagick (for rmagick/gruff)
