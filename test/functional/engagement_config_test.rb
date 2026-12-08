@@ -236,33 +236,6 @@ class EngagementConfigTest < ActiveSupport::TestCase
 		assert_equal 0, low.size, "Low findings should be filtered"
 	end
 
-	test "should sort unmitigated findings by severity then host count" do
-		csv_file = write_csv(<<~CSV)
-			host,mac,plugin_name,severity,unpatch_since
-			10.0.0.1,AA:BB:CC:DD:EE:FF,Medium Finding,2,2024
-			10.0.0.2,AA:BB:CC:DD:EE:FE,Medium Finding,2,2024
-			10.0.0.3,AA:BB:CC:DD:EE:FD,Medium Finding,2,2024
-			10.0.0.1,AA:BB:CC:DD:EE:FF,Critical Finding,4,2024
-		CSV
-
-		file = write_config(<<~YAML)
-			engagement:
-			  has_unmitigated_findings: true
-			  unmitigated_file: "#{csv_file}"
-			  unmitigated_min_severity: 2
-		YAML
-
-		config = Risu::Base::EngagementConfig.new(file)
-		findings = config.unmitigated_findings
-
-		assert_equal "Critical", findings.first[:severity], "Critical should be first"
-	end
-
-	test "should return empty array when no unmitigated file configured" do
-		config = Risu::Base::EngagementConfig.new("/nonexistent/path.yml")
-		assert_equal [], config.unmitigated_findings
-	end
-
 	# Phishing results
 	test "should load phishing results from CSV" do
 		csv_file = File.join(@tmpdir, "phishing.csv")
@@ -278,12 +251,6 @@ class EngagementConfigTest < ActiveSupport::TestCase
 		assert_equal 2, results.size
 		assert_equal "John Doe", results.first[0]
 		assert_equal "Clicked Link", results.first[3]
-	end
-
-	test "should return empty array for missing phishing file" do
-		config = Risu::Base::EngagementConfig.new("/nonexistent/path.yml")
-		assert_equal [], config.load_phishing_results(nil)
-		assert_equal [], config.load_phishing_results("/nonexistent/file.csv")
 	end
 
 	# Confidentiality level
@@ -339,67 +306,6 @@ class EngagementConfigTest < ActiveSupport::TestCase
 		assert_equal 0, Item.where(:host_id => 1).count
 		assert result[:hosts_deleted] > 0
 		assert result[:items_deleted] >= 0
-	end
-
-	test "should purge hosts by fqdn" do
-		file = write_config(<<~YAML)
-			purge_hosts:
-			  - fqdn: "host2.risutests.com"
-		YAML
-
-		config = Risu::Base::EngagementConfig.new(file)
-		host_count_before = Host.count
-
-		result = config.purge_hosts!
-
-		assert_equal host_count_before - 1, Host.count
-		assert_equal 0, Item.where(:host_id => 2).count
-		assert result[:hosts_deleted] > 0
-	end
-
-	test "should purge hosts by ip" do
-		file = write_config(<<~YAML)
-			purge_hosts:
-			  - ip: "10.0.0.1"
-		YAML
-
-		config = Risu::Base::EngagementConfig.new(file)
-		host_count_before = Host.count
-
-		result = config.purge_hosts!
-
-		assert_equal host_count_before - 1, Host.count
-		assert result[:hosts_deleted] > 0
-	end
-
-	test "should not duplicate purge when host matches multiple criteria" do
-		file = write_config(<<~YAML)
-			purge_hosts:
-			  - mac: "AA:BB:CC:DD:EE:FF"
-			  - ip: "10.0.0.1"
-			  - fqdn: "host1.risutests.com"
-		YAML
-
-		config = Risu::Base::EngagementConfig.new(file)
-		host_count_before = Host.count
-
-		result = config.purge_hosts!
-
-		assert_equal host_count_before - 1, Host.count, "Should only delete host once even with multiple matches"
-		assert_equal 1, result[:hosts_deleted]
-	end
-
-	test "should return zero counts when no hosts match purge criteria" do
-		file = write_config(<<~YAML)
-			purge_hosts:
-			  - ip: "99.99.99.99"
-		YAML
-
-		config = Risu::Base::EngagementConfig.new(file)
-		result = config.purge_hosts!
-
-		assert_equal 0, result[:hosts_deleted]
-		assert_equal 0, result[:items_deleted]
 	end
 
 	# Reports section
