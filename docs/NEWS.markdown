@@ -7,6 +7,8 @@
 - The Windows patch rollup's plugin IDs and the root-cause mapping moved out of their post-processor classes into text files under `lib/risu/data/catalogs`, read by `Risu::Catalogs` (#170). The IDs, mappings and post-processors are unchanged.
 - `EngagementConfig` keeps its methods but delegates CSV reading, the findings trend and host purging to `Risu::Base::Engagement::UnmitigatedFindingsReader`, `PhishingResultsReader`, `FindingsTrend` and `HostPurger`, and the trend chart to `Risu::Graphs::FindingsTrendGraph` (#173). `EngagementConfig#findings_trend` returns the counts behind the chart.
 - `Risu::CLI::Application` keeps its methods but delegates the configuration file to `Risu::CLI::Configuration`, the command line switches to `Risu::CLI::Options` and database work to `Risu::CLI::Database` (#172). Switches, messages and exit statuses are unchanged.
+- `Host` and `Item` queries and statistics moved into modules by responsibility under `lib/risu/models/host/` and `lib/risu/models/item/` (#171). The models' methods, constants and relation chaining are unchanged.
+- `Host.unique_hosts_with_common_missing_patches` runs one query instead of one per host and rollup plugin (152 queries for 30 hosts and 5 rollups), and `Item.common_patch_risks`, `Item.critical_high_common_risks` and `Host.unique_hosts_with_critical_and_high` pluck IDs instead of loading whole findings. Their results are unchanged.
 
 # 1.12.1 (December 2026)
 

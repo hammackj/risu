@@ -18,7 +18,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
-
 module Risu
 	module Models
 
@@ -28,9 +27,6 @@ module Risu
 			belongs_to :host
 			belongs_to :plugin
 			has_many :attachments
-
-			# Display name of each finding severity, as Nessus names risk factors.
-			SEVERITY_NAMES = { 4 => "Critical", 3 => "High", 2 => "Medium", 1 => "Low", 0 => "None" }.freeze
 
 			# Narrative for each {Item.risk_band}.
 			RISK_BAND_TEXT = {
@@ -46,326 +42,6 @@ module Risu
 			}.freeze
 
 			class << self
-
-				# Original scanner findings (evidence), including those hidden by a
-				# rollup post processor. Excludes the rollup items themselves.
-				#
-				# Rows imported before rollup_finding existed have NULL there and
-				# are treated as original findings.
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def original_findings
-					where(:rollup_finding => [false, nil])
-				end
-
-				# Original scanner findings whose original severity is in +severities+.
-				#
-				# A rollup post processor sets a finding's severity to -1 and keeps
-				# its original severity in real_severity; this matches on whichever
-				# applies, so findings stay visible to reports that care about the
-				# underlying vulnerability (its plugin, publication date, ...) rather
-				# than the consolidated rollup.
-				#
-				# @param severities [Integer, Array<Integer>] original severities to match
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def with_original_severity severities
-					severities = Array(severities)
-
-					original_findings.where(
-						"(items.severity IN (:sev)) OR (items.severity = -1 AND items.real_severity IN (:sev))",
-						:sev => severities
-					)
-				end
-
-				# Queries for all risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def risks
-					where(:severity => [0,1,2,3,4])
-				end
-
-				# Each active finding once per host: rolled-up originals (severity
-				# -1) are left out, and a finding reported on several ports of a
-				# host takes the highest of their severities.
-				#
-				# Severity is the host's own: a rollup item carries the highest
-				# severity of that host's findings, which can differ from the rollup
-				# plugin's risk_factor (the highest across all hosts).
-				#
-				# Ordered by severity (highest first), then CVSS base score (highest
-				# first), plugin ID and host address.
-				#
-				# @param severities [Array<Integer>] severities to include; a host is
-				#   included when its highest severity for the finding is one of them
-				#
-				# @return [Array<Hash>] with :plugin, :host, :severity (Integer 0-4),
-				#   :risk_factor (the severity's name, see SEVERITY_NAMES) and
-				#   :plugin_name (the item's finding name)
-				def host_findings severities = [0, 1, 2, 3, 4]
-					rows = risks.group(:plugin_id, :host_id).having(Arel.sql("MAX(items.severity) IN (#{Array(severities).map { |sev| Integer(sev) }.join(', ')})")).pluck(:plugin_id, :host_id,
-						Arel.sql("MAX(items.severity)"), Arel.sql("MIN(items.plugin_name)"))
-
-					plugins = Plugin.where(:id => rows.map(&:first).uniq).index_by(&:id)
-					hosts = Host.where(:id => rows.map { |row| row[1] }.uniq).index_by(&:id)
-
-					findings = rows.filter_map do |plugin_id, host_id, severity, plugin_name|
-						plugin = plugins[plugin_id]
-						host = hosts[host_id]
-						next if plugin.nil? || host.nil?
-
-						{
-							:plugin => plugin,
-							:host => host,
-							:severity => severity.to_i,
-							:risk_factor => SEVERITY_NAMES[severity.to_i],
-							:plugin_name => plugin_name
-						}
-					end
-
-					findings.sort_by do |finding|
-						[
-							-finding[:severity],
-							-(finding[:plugin].cvss_base_score.nil? ? -1.0 : finding[:plugin].cvss_base_score.to_f),
-							finding[:plugin].id,
-							Host.ip_sort_key(finding[:host].ip, finding[:host].id)
-						]
-					end
-				end
-
-				# Queries for all the critical risks in the database
-				#
-				# Includes consolidated rollup findings (their constituent items are
-				# downgraded to severity -1, so counting by severity does not double
-				# count). This keeps severity totals consistent with the unique
-				# (per-plugin) counts and the by-severity graph.
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def critical_risks
-					where(:severity => 4)
-				end
-
-				# Queries for all the real critical risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def raw_critical_risks
-					where(:severity => 4)
-				end
-
-				# Queries for all the high risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def high_risks
-					where(:severity => 3)
-				end
-
-				# Queries for all the real  high risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def raw_high_risks
-					where(:severity => 3)
-				end
-
-				# Queries for all the medium risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def medium_risks
-					where(:severity => 2)
-				end
-
-				def raw_medium_risks
-					where(:severity => 2)
-				end
-
-				# Queries for all the low risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def low_risks
-					where(:severity => 1)
-				end
-
-				def raw_low_risks
-					where(:severity => 1)
-				end
-
-				# Queries for all the info risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def info_risks
-					where(:severity => 0)
-				end
-
-				def raw_info_risks
-					where(:severity => 0)
-				end
-
-				# Queries for all the unique Critical risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def critical_risks_unique
-					where(:severity => 4).joins(:plugin).order("plugins.cvss_base_score").group(:plugin_id)
-				end
-
-				# Queries for all the unique high risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def high_risks_unique
-					where(:severity => 3).joins(:plugin).order("plugins.cvss_base_score").group(:plugin_id)
-				end
-
-				# Queries for all the unique Critical findings and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def critical_risks_unique_sorted
-					#Item.select("items.*").select("count(*) as count_all").where(:severity => 4).group(:plugin_id).order("count_all DESC")
-					Item.where(:severity => 4).group(:plugin_id).order(Arel.sql('COUNT(*) DESC'))
-				end
-
-				# Queries for all the unique high findings and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def high_risks_unique_sorted
-					Item.where(:severity => 3).group(:plugin_id).order(Arel.sql('COUNT(*) DESC'))
-					#select("items.*").select("count(*) as count_all").where(:severity => 3).group(:plugin_id).order("count_all DESC")
-				end
-
-				# Queries for all the unique medium risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def medium_risks_unique
-
-					where(:severity => 2).joins(:plugin).order("plugins.cvss_base_score").group(:plugin_id)
-				end
-
-				# Queries for all the unique medium findings and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def medium_risks_unique_sorted
-					Item.where(:severity => 2).group(:plugin_id).order(Arel.sql('COUNT(*) DESC'))
-					#select("items.*").select("count(*) as count_all").where(:severity => 2).group(:plugin_id).order("count_all DESC")
-				end
-
-				# Queries for all the unique low risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def low_risks_unique
-					where(:severity => 1).joins(:plugin).order("plugins.cvss_base_score").group(:plugin_id)
-				end
-
-				# Queries for all the unique low findings and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def low_risks_unique_sorted
-					select("items.*").select("count(*) as count_all").where(:severity => 1).group(:plugin_id).order("count_all DESC")
-				end
-
-				# Queries for all the unique info risks in the database
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def info_risks_unique
-					#where(:severity => 0).joins(:plugin).order(:cvss_base_score).group(:plugin_id)
-					where(:severity => 0).joins(:plugin).order("plugins.cvss_base_score").group(:plugin_id)
-				end
-
-				# Queries for all the unique info findings and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def info_risks_unique_sorted
-					select("items.*").select("count(*) as count_all").where(:severity => 0).group(:plugin_id).order("count_all DESC")
-				end
-
-				# Queries for all the risks grouped by service type, used for the Vulnerabilities by Service graph
-				#
-				# @TODO rewrite
-				# @return [ActiveRecord::Relation] with the query results
-				def risks_by_service(limit=10)
-					select("items.*").select("count(*) as count_all").where("svc_name != 'unknown' and svc_name != 'general'").group(:svc_name).order("count_all DESC").limit(limit)
-				end
-
-				# Queries for all the Critical risks by plugin
-				#
-				# @TODO rewrite
-				# @param limit Limits the result to a specific number, default 10
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def risks_by_plugin(limit=10)
-					select("items.*").select("count(*) as count_all").joins(:plugin).where("plugin_id != 1").where(:severity => 4).group(:plugin_id).order("count_all DESC").limit(limit)
-				end
-
-				# Queries for all the Critical risks by host
-				#
-				# @deprecated This function shouldn't be used it has been replaced by critical_risks_by_host
-				#
-				# @param limit Limits the result to a specific number, default 10
-				#
-				#
-				# => "SELECT  \"items\".* FROM \"items\" INNER JOIN \"hosts\" ON \"hosts\".\"id\" = \"items\".\"host_id\" WHERE \"items\".\"plugin_id\" != 1 AND \"items\".\"severity\" = 4 GROUP BY \"items\".\"host_id\" ORDER BY count(*) desc LIMIT 10"
-				#
-				#
-				#
-				#
-
-				# @return [ActiveRecord::Relation] with the query results
-				def risks_by_host(limit=10)
-					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 4).group(:host_id).order("count_all DESC").limit(limit)
-					#Item.joins(:host).where.not(plugin_id: 1).where(:severity => 4).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 4).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-				end
-
-				# Queries for all the Critical risks by host
-				#
-				# @param limit Limits the result to a specific number, default 10
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def critical_risks_by_host(limit=10)
-					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 4).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 4).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-				end
-
-				# Queries for all the High risks by host
-				#
-				# @param limit Limits the result to a specific number, default 10
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def high_risks_by_host(limit=10)
-					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 3).group(:host_id).order("count_all DESC").limit(limit)
-
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 3).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-				end
-
-				# Queries for all the Medium risks by host
-				#
-				# @param limit Limits the result to a specific number, default 10
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def medium_risks_by_host(limit=10)
-					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 2).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 2).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-				end
-
-				# Queries for all the Low risks by host
-				#
-				# @param limit Limits the result to a specific number, default 10
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def low_risks_by_host(limit=10)
-					#select("items.*").select("count(*) as count_all").joins(:host).where("plugin_id != 1").where(:severity => 1).group(:host_id).order("count_all DESC").limit(limit)
-					Item.joins(:host).where.not(plugin_id: 1).where(:severity => 1).group(:host_id).order(Arel.sql('COUNT(*) DESC')).limit(limit)
-				end
-
-				# Queries for all the hosts with the Microsoft patch summary plugin (38153)
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def ms_patches
-					where(:plugin_id => 38153).joins(:host)
-				end
-
-				# Queries for all host with the Microsoft Update Summary plugin(12028)
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def ms_update
-					where(:plugin_id => 12028).joins(:host)
-				end
 
 				# Generates a Graph of all the risks by service
 				#
@@ -445,15 +121,6 @@ module Risu
 
                                         StringIO.new(image.to_blob)
                                 end
-
-				# Queries for all DISA Stig findings by category
-				#
-				# @param category The DISA Stig category I, II, III
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def stig_findings(category="I")
-					where('plugin_id IN (:plugins)', :plugins => Plugin.where(:stig_severity => category).select(:id)).order("severity DESC")
-				end
 
 				# Generates a Graph of all the risks by severity
 				#
@@ -588,79 +255,6 @@ module Risu
 					StringIO.new(image.to_blob)
 				end
 
-				# Calculates a vulnerable host percent based on Critical and High findings
-				# (unique_vuln_crit_high_count / host_count) * 100
-				#
-				# @deprecated
-				# @return [FixNum] Percentage of vulnerable hosts
-				def calculate_vulnerable_host_percent
-					#patch to fix double counting
-					#unique_hosts_with_critical_and_high = Host.unique_hosts_with_critical.count + Host.unique_hosts_with_high.count
-					#unique_hosts_with_critical_and_high = Host.unique_hosts_with_critical_and_high_count
-					host_count = Host.count
-					return 0.0 if host_count.zero?
-
-					(Host.unique_hosts_with_critical_and_high_count.to_f / host_count) * 100
-				end
-
-				def calculate_missing_common_patch_host_percent
-					hosts = Host.unique_hosts_with_common_missing_patches_count
-					host_percent = (hosts.to_f / Host.count.to_f) * 100
-				end
-
-				def calculate_overall_host_percent
-					hosts = Host.uniquie_hosts_with_critical_high_common_count
-					host_percent = (hosts.to_f / Host.count.to_f) * 100
-				end
-
-				def calculate_overall_unique_host_count
-					hosts = Host.uniquie_hosts_with_critical_high_common_count
-				end
-
-				# @TODO w t f
-				# @deprecated
-				def calculate_vulnerable_host_percent_with_patches_applied
-
-					exclude_list = []
-					hosts = []
-
-					risks = Item.top_10_sorted_raw[0..9]
-
-					risks.each do |risk|
-						exclude_list << risk[0]
-					end
-
-					Item.critical_risks.where.not(:plugin_id => exclude_list).each do |item|
-						hosts << item.host_id
-					end
-
-					Item.high_risks.where.not(:plugin_id => exclude_list).each do |item|
-						hosts << item.host_id
-					end
-
-					hosts.uniq!
-					(hosts.count.to_f / Host.count.to_f) * 100
-				end
-
-				# Patch management rating for the percentage of hosts with critical or
-				# high findings. The bands are continuous, so fractional percentages
-				# such as 5.6 are rated like their neighbours rather than falling
-				# through to :poor.
-				#
-				# @param risk_percent [Numeric] from {Item.calculate_vulnerable_host_percent}
-				#
-				# @return [Symbol] :excellent (under 6%), :great (under 11%), :good
-				#   (under 16%), :fair (up to and including 20%) or :poor
-				def risk_band risk_percent
-					case risk_percent
-						when 0...6 then :excellent
-						when 6...11 then :great
-						when 11...16 then :good
-						when 16..20 then :fair
-						else :poor
-					end
-				end
-
 				# Based on the risk_percent returns a adjective representative
 				#
 				# @param risk_percent Calculated percentage of risk based on {Item::calculate_vulnerable_host_percent}
@@ -752,95 +346,6 @@ module Risu
 					"%.2f%%" % calculate_vulnerable_host_percent_with_patches_applied()
 				end
 
-
-				def common_patches_order_by_cvss_raw
-					#items = Item.joins(:plugin).where(:severity => [4, 3, 2, 1]).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#items = Item.joins(:plugin).where(:severity => 4).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#items = items.merge Item.joins(:plugin).where(:severity => 3).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#items = items.merge Item.joins(:plugin).where(:severity => 2).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#items = items.merge Item.joins(:plugin).where(:severity => 1).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					# items = items.sort_by{|k,v| v}.reverse.to_h
-					# results = {}
-					#
-					# items.each do |id, count|
-					# 	if Item.where(:plugin_id => id).plugin.first.family_name != "Risu Rollup Plugins"
-					# 		next
-					# 	end
-					#
-					# 	results[id] = count;
-					# end
-					#
-					# return results
-
-					results = {}
-					final_results = {}
-
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-					common_patches.each do |plugin|
-						count = Item.where(:plugin_id => plugin.id).count
-						results[plugin.id] = count
-					end
-
-					results.each do |k,v|
-						if v > 0
-							final_results[k] = v
-						end
-					end
-
-					results = final_results.sort_by{|k,v| v}.reverse.to_h
-
-					return results
-				end
-
-				#
-				# @TODO comment
-				# @FIXME this doesn't work with PostProcess plugins
-				#
-				def notable_order_by_cvss_raw
-
-					#MIGHT NOT BE CORRECT @TODO
-
-					#return Item.joins(:plugin).where(:severity => 4).order("plugins.cvss_base_score").count(:all, :group => :plugin_id)
-					#return Item.joins(:plugin).where(:severity => 4).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#critical = Item.joins(:plugin).where(:severity => 4).group(:plugin_id).distinct.count
-
-
-					#critical = Item.joins(:plugin).where(:severity => 4).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#if critical.size < 10
-					#	high = Item.joins(:plugin).where(:severity => 3).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#	critical = critical.merge high
-					#end
-
-					#critical =Item.joins(:plugin).where(:severity => 4).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#high = Item.joins(:plugin).where(:severity => 3).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					#critical = critical.merge high
-
-					items = Item.joins(:plugin).where(:severity => [4, 3]).order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-					items = items.sort_by{|k,v| v}.reverse.to_h
-					results = {}
-
-					items.each do |id, count|
-						if Item.where(:plugin_id => id).plugin.first.family_name == "Risu Rollup Plugins"
-							next
-						end
-
-						results[id] = count;
-					end
-
-					return results
-
-
-					#items = Item.joins(:plugin).where(:severity => [4, 3])
-
-					#items = items.where.not("plugin.family_name" => 'Risu Rollup Plugins')
-
-					#items.where.not(:plugin.family_name = Risu Rollup Plugins').order("plugins.cvss_base_score").group(:plugin_id).distinct.count
-
-					#items.sort_by{|k,v| v}.to_h
-
-
-				end
-
 				# Scrubs a plugin name to remove extraneous annotations
 				#
 				# Strips parenthetical tags such as "(remote check)", "(remote)",
@@ -876,59 +381,6 @@ module Risu
 					#new_name = name.gsub(/(\(\d.*\))/, "")
 
 					return new_name
-				end
-
-				# Returns an array of plugin_id and plugin_name for the top 10
-				# findings unsorted
-				#
-				# @return [Array] Unsorted top 10 findings
-				def top_10_sorted_raw
-					raw = notable_order_by_cvss_raw
-
-					data = Array.new
-
-					raw.each do |vuln|
-						row = Array.new
-						plugin_id = vuln[0]
-						count = vuln[1]
-
-						row.push(plugin_id)
-						row.push(count)
-						data.push(row)
-					end
-
-					data = data.sort do |a, b|
-						b[1] <=> a[1]
-					end
-
-					return data
-				end
-
-				# Returns raw common patch data as [plugin_id, count] pairs sorted by count descending
-				#
-				# Filters to only include patches with a count greater than zero.
-				#
-				# @return [Array<Array(Integer, Integer)>] sorted pairs of [plugin_id, count]
-				def common_patches_sorted_raw
-					raw = common_patches_order_by_cvss_raw
-
-					data = Array.new
-
-					raw.each do |vuln|
-						row = Array.new
-						plugin_id = vuln[0]
-						count = vuln[1]
-
-						row.push(plugin_id)
-						row.push(count)
-						data.push(row) if count > 0
-					end
-
-					data = data.sort do |a, b|
-						b[1] <=> a[1]
-					end
-
-					return data
 				end
 
 				# Returns notable findings sorted by severity, then CVSS score, then count
@@ -1026,13 +478,6 @@ module Risu
 					end
 				end
 
-				# Queries for all unique risks and sorts them by count
-				#
-				# @return [ActiveRecord::Relation] with the query results
-				def all_risks_unique_sorted
-				    select("items.*").select("count(*) as count_all").group(:plugin_id).order("count_all DESC")
-				end
-
 				# Returns the plugin that this [Item] belongs to
 				#
 				# @return [Plugin] the that this [Item] references
@@ -1065,51 +510,10 @@ module Risu
 					return results
 				end
 
-
-				def common_patch_risks
-					results = Array.new
-
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-
-					common_patches.each do |plugin|
-						items = Item.where(:plugin_id => plugin.id).to_a
-						items.each do |item|
-							results.push(item.id)
-						end
-					end
-
-					results
-				end
-
-				def critical_high_common_risks
-					results = Array.new
-
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-
-					common_patches.each do |plugin|
-						items = Item.where(:plugin_id => plugin.id).to_a
-						items.each do |item|
-							results.push(item.id)
-						end
-					end
-
-					items = Item.critical_risks.to_a
-					items.each do |item|
-						results.push(item.id)
-					end
-
-					items = Item.high_risks.to_a
-					items.each do |item|
-						results.push(item.id)
-					end
-
-					results
-				end
-
-				def critical_high_common_risks_count
-					critical_high_common_risks().size
-				end
 			end
 		end
 	end
 end
+
+require 'risu/models/item/finding_queries'
+require 'risu/models/item/finding_statistics'
