@@ -6,6 +6,7 @@
 
 - The Windows patch rollup's plugin IDs and the root-cause mapping moved out of their post-processor classes into text files under `lib/risu/data/catalogs`, read by `Risu::Catalogs` (#170). The IDs, mappings and post-processors are unchanged.
 - `EngagementConfig` keeps its methods but delegates CSV reading, the findings trend and host purging to `Risu::Base::Engagement::UnmitigatedFindingsReader`, `PhishingResultsReader`, `FindingsTrend` and `HostPurger`, and the trend chart to `Risu::Graphs::FindingsTrendGraph` (#173). `EngagementConfig#findings_trend` returns the counts behind the chart.
+- `Risu::CLI::Application` keeps its methods but delegates the configuration file to `Risu::CLI::Configuration`, the command line switches to `Risu::CLI::Options` and database work to `Risu::CLI::Database` (#172). Switches, messages and exit statuses are unchanged.
 
 # 1.12.1 (December 2026)
 

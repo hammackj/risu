@@ -33,7 +33,7 @@ rake release:publish   # verify gem against checksums, tag, push tag, gem push
 
 **Core modules under `lib/risu/`**:
 
-- **cli/application.rb** — Main CLI app handling config, parsing, and rendering orchestration
+- **cli/application.rb** — The `risu` command: runs the switches, then import → post-process → render, and owns what is printed and the exit status. It delegates to **cli/configuration.rb** (`Configuration`: create/parse risu.cfg, report defaults, redacted debug output), **cli/options.rb** (`Options`: every switch; returns options and files or raises `Options::Halt`) and **cli/database.rb** (`Database`: connect, migrate, test; raises `Database::Error`). None of those print or exit
 - **models/** — ActiveRecord models: `Host`, `Item`, `Plugin`, `Reference`, `Report`, `Policy`, etc. Models contain significant query/analysis logic (especially `Item` and `Plugin`)
 - **parsers/nessus/** — SAX-based XML parser (`NessusDocument`, `NessusSaxListener`) for memory-efficient parsing of large scan files
 - **parsers/nessus/postprocess/** — 30+ postprocessors that normalize parsed data (software detection, OS matching). Loaded dynamically via `PostProcessManager`

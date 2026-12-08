@@ -24,5 +24,8 @@ module Risu
 	end
 end
 
+require 'risu/cli/configuration'
+require 'risu/cli/options'
+require 'risu/cli/database'
 require 'risu/cli/application'
 require 'risu/cli/banner'
