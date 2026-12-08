@@ -333,101 +333,37 @@ module Risu
 
 			# Loads unmitigated findings from the risu_db_diff shared_items_global.csv.
 			# Findings are grouped by plugin name, ranked by severity then affected
-			# host count, and limited to the top N results.
-			#
-			# The CSV format is: host,mac,plugin_name,severity,unpatch_since
+			# host count, and limited to the top N results. See
+			# Engagement::UnmitigatedFindingsReader.
 			#
 			# @param limit [Integer] Maximum number of findings to return (default 10)
 			# @return [Array<Hash>] Each hash has keys: :finding, :severity,
 			#   :host_count, :hosts, :since, :sort_sev
 			def unmitigated_findings(limit = 10)
-				require 'csv'
-				file = engagement["unmitigated_file"]
-				return [] if file.nil? || !File.exist?(file)
-
-				min_sev = (engagement["unmitigated_min_severity"] || 3).to_i
-				severity_order = { "Critical" => 4, "High" => 3, "Medium" => 2, "Low" => 1, "Info" => 0 }
-
-				# Collect all findings above min severity
-				all_findings = []
-				CSV.foreach(file, headers: true) do |row|
-					severity = row["severity"].to_i
-					next if severity < min_sev
-
-					all_findings << {
-						host: row["host"],
-						mac: row["mac"],
-						finding: row["plugin_name"],
-						severity: severity,
-						severity_label: severity_label(severity),
-						since: row["unpatch_since"] || "unknown"
-					}
-				end
-
-				# Group by finding name, rank by severity then affected host count
-				grouped = all_findings.group_by { |f| f[:finding] }
-				ranked = grouped.map do |finding_name, instances|
-					worst_sev = instances.max_by { |f| f[:severity] }
-					hosts = instances.map { |f| f[:host] }.uniq
-					{
-						finding: finding_name,
-						severity: worst_sev[:severity_label],
-						host_count: hosts.size,
-						hosts: hosts,
-						since: worst_sev[:since],
-						sort_sev: worst_sev[:severity]
-					}
-				end
-
-				ranked.sort_by { |f| [-(f[:sort_sev]), -(f[:host_count])] }
-					.first(limit)
+				Engagement::UnmitigatedFindingsReader.new(
+					path: engagement["unmitigated_file"],
+					min_severity: engagement["unmitigated_min_severity"]
+				).call(limit: limit)
 			end
 
 			# --- Findings Trend Graph ---
 
-			# Generates a bar chart comparing persistent vs new findings between
-			# the current scan and the previous scan. Persistent findings are
-			# counted from the diff CSV; new findings are the difference between
-			# the current DB total and the persistent count.
+			# Persistent and new finding counts against the previous scan. See
+			# Engagement::FindingsTrend.
 			#
-			# Requires the unmitigated_file to be configured.
+			# @return [Hash, nil] :persistent, :new_findings and :current_total, or
+			#   nil when no unmitigated_file is configured or it does not exist
+			def findings_trend
+				Engagement::FindingsTrend.new(path: engagement["unmitigated_file"]).call
+			end
+
+			# Bar chart comparing persistent and new findings between the previous
+			# scan and this one (Graphs::FindingsTrendGraph).
 			#
 			# @return [StringIO, nil] PNG image data, or nil if no diff file
 			def findings_trend_graph
-				require 'csv'
-				file = engagement["unmitigated_file"]
-				return nil if file.nil? || !File.exist?(file)
-
-				# Count persistent findings from the diff (severity >= 1)
-				persistent = 0
-				CSV.foreach(file, headers: true) do |row|
-					persistent += 1 if row["severity"].to_i >= 1
-				end
-
-				# Current total findings: original scanner findings with an original
-				# severity above informational, including those replaced by a rollup,
-				# to match the per-plugin/per-host rows of the diff file.
-				current_total = Item.with_original_severity([1, 2, 3, 4])
-					.group(:plugin_id, :host_id).count.size
-
-				# New = current findings minus persistent
-				new_findings = [current_total - persistent, 0].max
-
-				g = Gruff::Bar.new(Risu::GRAPH_WIDTH)
-				g.title = "Findings Trend"
-				g.sort = false
-				g.marker_count = 1
-				g.theme = {
-					:colors => Risu::GRAPH_COLORS,
-					:background_colors => %w(white white)
-				}
-
-				g.data("Persistent (#{persistent})", persistent)
-				g.data("New (#{new_findings})", new_findings)
-
-				image = g.to_image
-				image.format = 'png'
-				StringIO.new(image.to_blob)
+				counts = findings_trend
+				counts && Risu::Graphs::FindingsTrendGraph.from_counts(counts).to_png
 			end
 
 			# --- Phishing Results ---
@@ -440,15 +376,7 @@ module Risu
 			# @param file [String, nil] Path to the phishing results CSV
 			# @return [Array<Array<String>>] Each inner array is [name, ip, email, status]
 			def load_phishing_results(file)
-				require 'csv'
-				return [] if file.nil? || !File.exist?(file)
-
-				results = []
-				CSV.foreach(file, headers: true) do |row|
-					results << [row["name"], row["ip"], row["email"], row["status"]]
-				end
-
-				results
+				Engagement::PhishingResultsReader.new(path: file).call
 			end
 
 			# --- Purge Hosts Section ---
@@ -460,28 +388,12 @@ module Risu
 			end
 
 			# Removes hosts matching the purge_hosts criteria from the database,
-			# with everything that belongs to them: their items and the items'
-			# attachments, their host properties and their patches.
-			#
-			# The deletion runs in one transaction, so a failure part way leaves
-			# the database unchanged.
+			# with everything that belongs to them, in one transaction. See
+			# Engagement::HostPurger.
 			#
 			# @return [Hash] summary with :hosts_deleted and :items_deleted counts
 			def purge_hosts!
-				host_ids = purge_host_ids
-				return { hosts_deleted: 0, items_deleted: 0 } if host_ids.empty?
-
-				ActiveRecord::Base.transaction do
-					items = Item.where(:host_id => host_ids)
-
-					Attachment.where(:item_id => items.select(:id)).delete_all
-					items_deleted = items.delete_all
-					HostProperty.where(:host_id => host_ids).delete_all
-					Patch.where(:host_id => host_ids).delete_all
-					hosts_deleted = Host.where(:id => host_ids).delete_all
-
-					{ hosts_deleted: hosts_deleted, items_deleted: items_deleted }
-				end
+				Engagement::HostPurger.new(criteria: purge_hosts_list).call
 			end
 
 			# IDs of the hosts matching any purge_hosts criterion ("mac", "fqdn" or
@@ -489,11 +401,7 @@ module Risu
 			#
 			# @return [Array<Integer>]
 			def purge_host_ids
-				purge_hosts_list.flat_map do |criteria|
-					["mac", "fqdn", "ip"].filter_map do |field|
-						Host.where(field => criteria[field]).pluck(:id) if criteria[field]
-					end
-				end.flatten.uniq
+				Engagement::HostPurger.new(criteria: purge_hosts_list).host_ids
 			end
 
 			# --- Reports Section ---
@@ -608,20 +516,6 @@ module Risu
 					Date.parse(str)
 				rescue ArgumentError
 					Date.today
-				end
-			end
-
-			# Converts a numeric severity to a label string
-			#
-			# @param sev [Integer] Severity value (0-4)
-			# @return [String] "Critical", "High", "Medium", "Low", or "Info"
-			def severity_label(sev)
-				case sev
-				when 4 then "Critical"
-				when 3 then "High"
-				when 2 then "Medium"
-				when 1 then "Low"
-				else "Info"
 				end
 			end
 		end

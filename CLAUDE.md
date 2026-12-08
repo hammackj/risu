@@ -42,7 +42,8 @@ rake release:publish   # verify gem against checksums, tag, push tag, gem push
 - **renderers/** — Output handlers: `PDFRenderer` (Prawn), `CSVRenderer`, `NilRenderer`
 - **base/schema.rb** — Database schema definitions (migrations)
 - **base/template_base.rb** — Base class all templates inherit from
-- **graphs/** — Chart generation using Gruff (`TopVulnGraph`, `WindowsOSGraph`)
+- **base/engagement_config.rb** — Per-engagement YAML (`risu_engagement.yml`): defaults, file search, safe loading and the section accessors. Work on engagement data is delegated to **base/engagement/**: `UnmitigatedFindingsReader` (risu_db_diff CSV), `PhishingResultsReader`, `FindingsTrend` (persistent/new counts; drawn by `Graphs::FindingsTrendGraph`) and `HostPurger` (deletes `purge_hosts` matches and everything that belongs to them, in one transaction)
+- **graphs/** — Chart classes using Gruff. `graphs.rb` loads `FindingsTrendGraph`; `top_vuln_graph.rb` and `windows_os_graph.rb` are not loaded
 
 **Plugin architecture**: Both templates and post-processors are discovered and loaded dynamically at runtime, making the system extensible without modifying core code.
 

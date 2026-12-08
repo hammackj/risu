@@ -22,9 +22,9 @@ require 'test_helper'
 require 'tmpdir'
 require 'minitest/mock'
 
-# purge_hosts! must remove everything belonging to the purged hosts,
+# HostPurger must remove everything belonging to the purged hosts,
 # attachments included, and nothing else; all or nothing.
-class PurgeHostsTest < ActiveSupport::TestCase
+class HostPurgerTest < ActiveSupport::TestCase
 	include Risu::Models
 
 	def setup
@@ -50,10 +50,8 @@ class PurgeHostsTest < ActiveSupport::TestCase
 		host
 	end
 
-	def config(yaml)
-		file = File.join(@tmpdir, "risu_engagement.yml")
-		File.write(file, yaml)
-		Risu::Base::EngagementConfig.new(file)
+	def purger(*criteria)
+		Risu::Base::Engagement::HostPurger.new(criteria: criteria)
 	end
 
 	def records_of(host)
@@ -70,7 +68,7 @@ class PurgeHostsTest < ActiveSupport::TestCase
 	test "purging a host removes its items, their attachments, properties and patches" do
 		kept_before = records_of(@kept)
 
-		result = config("purge_hosts:\n  - ip: \"192.0.2.1\"\n").purge_hosts!
+		result = purger({ "ip" => "192.0.2.1" }).call
 
 		assert_equal({ hosts_deleted: 1, items_deleted: 2 }, result)
 		assert_equal({ host: 0, items: 0, attachments: 0, properties: 0, patches: 0 }, records_of(@purged))
@@ -79,12 +77,7 @@ class PurgeHostsTest < ActiveSupport::TestCase
 	end
 
 	test "several criteria matching the same host purge it once" do
-		result = config(<<~YAML).purge_hosts!
-			purge_hosts:
-			  - ip: "192.0.2.1"
-			  - fqdn: "assessor.example.com"
-			  - mac: "AA:BB:CC:DD:EE:01"
-		YAML
+		result = purger({ "ip" => "192.0.2.1" }, { "fqdn" => "assessor.example.com" }, { "mac" => "AA:BB:CC:DD:EE:01" }).call
 
 		assert_equal({ hosts_deleted: 1, items_deleted: 2 }, result)
 		assert_equal 1, Host.count
@@ -93,18 +86,36 @@ class PurgeHostsTest < ActiveSupport::TestCase
 	test "no matching host changes nothing" do
 		before = [Host.count, Item.count, Attachment.count, HostProperty.count, Patch.count]
 
-		assert_equal({ hosts_deleted: 0, items_deleted: 0 }, config("purge_hosts:\n  - ip: \"198.51.100.1\"\n").purge_hosts!)
-		assert_equal({ hosts_deleted: 0, items_deleted: 0 }, config("purge_hosts: []\n").purge_hosts!)
+		assert_equal({ hosts_deleted: 0, items_deleted: 0 }, purger({ "ip" => "198.51.100.1" }).call)
+		assert_equal({ hosts_deleted: 0, items_deleted: 0 }, purger.call)
+		assert_equal({ hosts_deleted: 0, items_deleted: 0 }, Risu::Base::Engagement::HostPurger.new(criteria: nil).call)
 		assert_equal before, [Host.count, Item.count, Attachment.count, HostProperty.count, Patch.count]
+	end
+
+	test "each field matches on its own" do
+		assert_equal [@purged.id], purger({ "mac" => "AA:BB:CC:DD:EE:01" }).host_ids
+		assert_equal [@purged.id], purger({ "fqdn" => "assessor.example.com" }).host_ids
+		assert_equal [@purged.id, @kept.id], purger({ "ip" => "192.0.2.1" }, { "ip" => "192.0.2.2" }).host_ids
+		assert_equal [], purger({ "name" => "192.0.2.1" }).host_ids, "only mac, fqdn and ip are matched"
+	end
+
+	test "EngagementConfig#purge_hosts! purges the purge_hosts list" do
+		file = File.join(@tmpdir, "risu_engagement.yml")
+		File.write(file, "purge_hosts:\n  - ip: \"192.0.2.1\"\n")
+		config = Risu::Base::EngagementConfig.new(file)
+
+		assert_equal [@purged.id], config.purge_host_ids
+		assert_equal({ hosts_deleted: 1, items_deleted: 2 }, config.purge_hosts!)
+		assert_equal [@kept.id], Host.pluck(:id)
 	end
 
 	test "a failure part way rolls the whole purge back" do
 		before = records_of(@purged)
-		purge = config("purge_hosts:\n  - ip: \"192.0.2.1\"\n")
+		purge = purger({ "ip" => "192.0.2.1" })
 
 		# Attachments and items are deleted before patches, so this fails part way.
 		Patch.stub(:where, ->(*) { raise ActiveRecord::StatementInvalid, "synthetic failure" }) do
-			assert_raises(ActiveRecord::StatementInvalid) { purge.purge_hosts! }
+			assert_raises(ActiveRecord::StatementInvalid) { purge.call }
 		end
 
 		assert_equal before, records_of(@purged)
