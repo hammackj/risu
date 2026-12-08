@@ -22,22 +22,25 @@
 module Risu
 	module CLI
 
-		# Application class for Risu
+		# The risu command: runs the switches and imports, post-processes and
+		# reports in that order, and decides what is printed and the exit
+		# status.
+		#
+		# The pieces it uses live in their own files:
+		# Configuration (risu.cfg), Options (command line switches) and
+		# Database (connect, migrate, test). The methods below that delegate to
+		# them are kept for library callers and tests.
 		class Application
 			include Risu::Base
 			attr_accessor :database
 
 			# Initializes a CLI Application
 			def initialize
-				@options = {}
+				@options = Options::DEFAULTS.merge(:template_paths => [])
 				@database = {}
 				@report = {}
 				@blacklist = {}
-
-				@options[:debug] = false
-				@options[:list_templates] = false
-				@options[:post_process] = false
-				@options[:template_paths] = []
+				@files = []
 			end
 
 			# Lazily builds the template manager so that trusted template
@@ -56,247 +59,111 @@ module Risu
 				@postprocess_manager ||= Risu::Base::PostProcessManager.new("risu/parsers/nessus/postprocess", @options[:template_paths])
 			end
 
-			# Creates a blank configuration file
-			#
-			# @TODO does this need exception handling
+			# Creates a blank configuration file, see Configuration.create.
 			#
 			# @param file Path to configuration file
 			def create_config(file=CONFIG_FILE)
-				# The config can hold database credentials, so restrict it to the owner
-				File.open(file, 'w+', 0600) do |f|
-					f.write("report:\n")
-					f.write("  author: \n")
-					f.write("  title: \n")
-					f.write("  company: \n")
-					f.write("  network: \n")
-					f.write("  owner: \n")
-					f.write("  location: \n")
-					f.write("  classification: \n\n")
-					f.write("database:\n")
-					f.write("  adapter: \n")
-					f.write("  host: \n")
-					f.write("  port: \n")
-					f.write("  database: \n")
-					f.write("  username: \n")
-					f.write("  password: \n")
-					f.write("  timeout: \n\n")
-				end
+				Configuration.create(file)
 			end
 
-			# Database settings that are safe to print in debug output.
-			LOGGABLE_DATABASE_KEYS = ["adapter", "host", "port", "database", "socket", "encoding", "pool", "timeout"].freeze
+			# @see Configuration::LOGGABLE_DATABASE_KEYS
+			LOGGABLE_DATABASE_KEYS = Configuration::LOGGABLE_DATABASE_KEYS
 
-			# The database settings as they may be shown in debug output.
-			#
-			# Only settings known to hold no secrets are shown with their
-			# values. A connection URL is shown without its user, password and
-			# query string. Any other setting (password, username, SSL keys and
-			# so on) is listed by name only.
-			#
-			# @param database [Hash] the database section of the configuration
-			#
-			# @return [Hash]
+			# @see Configuration::REPORT_TEXT_FIELDS
+			REPORT_TEXT_FIELDS = Configuration::REPORT_TEXT_FIELDS
+
+			# @see Configuration::PERMITTED_CLASSES
+			CONFIG_PERMITTED_CLASSES = Configuration::PERMITTED_CLASSES
+
+			# @see Configuration.loggable_database_config
 			def self.loggable_database_config database
-				shown = database.slice(*LOGGABLE_DATABASE_KEYS)
-				shown["url"] = redact_database_url(database["url"]) if database.key?("url")
-
-				hidden = database.keys - shown.keys
-				shown["other settings (not shown)"] = hidden.sort unless hidden.empty?
-
-				shown
+				Configuration.loggable_database_config(database)
 			end
 
-			# A database URL without credentials or query parameters.
-			#
-			# @param url [String]
-			#
-			# @return [String] scheme, host, port and path, or "[REDACTED]" when
-			#   the URL cannot be parsed
+			# @see Configuration.redact_database_url
 			def self.redact_database_url url
-				uri = URI.parse(url.to_s)
-				return "[REDACTED]" if uri.scheme.nil?
-
-				# sqlite3:path/to/file.db style URLs have no authority part.
-				return "#{uri.scheme}:#{uri.opaque}" unless uri.opaque.nil?
-
-				redacted = "#{uri.scheme}://"
-				redacted << "[REDACTED]@" unless uri.userinfo.nil?
-				redacted << uri.host.to_s
-				redacted << ":#{uri.port}" if uri.port && uri.port != uri.default_port
-				redacted << uri.path.to_s
-				redacted << "?[REDACTED]" unless uri.query.nil?
-				redacted
-			rescue URI::Error
-				"[REDACTED]"
+				Configuration.redact_database_url(url)
 			end
-
-			# Report fields templates print as text. Each defaults to "" when the
-			# configuration leaves it out, so templates never get nil.
-			REPORT_TEXT_FIELDS = ["author", "title", "company", "classification", "network", "owner", "location"].freeze
-
-			# Classes allowed in a configuration file besides the basic YAML
-			# types: unquoted dates (2026-01-01) and timestamps.
-			CONFIG_PERMITTED_CLASSES = [Date, Time].freeze
 
 			# Loads the configuration file
 			#
 			# Exits with status 1 if the file is missing, is not valid YAML,
 			# uses YAML aliases or object tags, or does not have the expected
-			# structure (see #parse_config).
+			# structure (see Configuration.parse).
 			#
 			# @param file Path to configuration file, or the YAML itself when
 			#   +in_memory_config+ is true
 			# @param in_memory_config [Boolean] If the configuration is in memory
 			def load_config file=CONFIG_FILE, in_memory_config=false
-				if File.exist?(file) == true or in_memory_config == true
-					begin
-						yaml = in_memory_config ? file : File.read(file)
-						@database, @report = parse_config(yaml)
+				config = in_memory_config ? Configuration.parse(file) : Configuration.load(file)
+				@database = config.database
+				@report = config.report
 
-						puts Application.loggable_database_config(@database).inspect if @options[:debug]
-					rescue Psych::Exception, ArgumentError => e
-						$stderr.puts "[!] Error loading configuration! - #{e.message}"
-						exit(1)
-					end
-				else
-					$stderr.puts "[!] Configuration file does not exist!"
-					exit(1)
-				end
+				puts Configuration.loggable_database_config(@database).inspect if @options[:debug]
+			rescue Configuration::MissingFile
+				$stderr.puts "[!] Configuration file does not exist!"
+				exit(1)
+			rescue Psych::Exception, ArgumentError => e
+				$stderr.puts "[!] Error loading configuration! - #{e.message}"
+				exit(1)
 			end
 
 			# Safely parses configuration YAML and checks its structure.
 			#
-			# The top level and the database section must be mappings. The
-			# report section is optional and must be a mapping when present. Its
-			# text fields (REPORT_TEXT_FIELDS) default to "" when missing, empty
-			# values become "" (rather than a "No <field>" placeholder that would
-			# render in reports), and dates and numbers become strings, since
-			# templates use the values as text. Other values, such as lists of
-			# stakeholders, are kept as they are.
-			#
 			# @param yaml [String] the configuration YAML
 			# @return [Array(Hash, Hash)] the database and report sections
-			# @raise [ArgumentError] if the structure is wrong
-			# @raise [Psych::Exception] for invalid YAML or disallowed classes
+			# @raise (see Configuration.parse)
 			def parse_config yaml
-				config = YAML.safe_load(yaml, permitted_classes: CONFIG_PERMITTED_CLASSES, aliases: false)
-
-				unless config.is_a?(Hash)
-					raise ArgumentError, "the configuration must be a YAML mapping with database and report sections"
-				end
-
-				database = config["database"]
-				unless database.is_a?(Hash)
-					raise ArgumentError, "the database section must be a mapping of connection settings, got #{database.nil? ? 'nothing' : database.class}"
-				end
-
-				report = config["report"] || {}
-				unless report.is_a?(Hash)
-					raise ArgumentError, "the report section must be a mapping, got #{report.class}"
-				end
-
-				report = REPORT_TEXT_FIELDS.to_h { |field| [field, ""] }.merge(report)
-
-				report = report.transform_values do |value|
-					case value
-					when nil then ""
-					# YAML reads a timestamp without a zone as UTC, keep it in UTC
-					when Time then value.utc.strftime("%Y-%m-%d %H:%M:%S UTC")
-					when Date, Numeric, true, false then value.to_s
-					else value
-					end
-				end
-
-				[database, report]
+				config = Configuration.parse(yaml)
+				[config.database, config.report]
 			end
 
-			# Initiator for [ActiveRecord] migrations.
+			# Creates or drops the risu tables, see Database#migrate.
+			#
+			# Exits with status 1 if the migration fails.
 			#
 			# @param direction [Symbol] :up or :down
+			# @return [Array(Boolean, String)] [false, message] when no adapter is
+			#   configured, otherwise [true, nil]
 			def migrate direction
-				begin
-					if @database["adapter"].nil?
-						return false, "[!] Invalid database adapter, please check your configuration file"
-					end
+				Database.new(@database).migrate(direction)
 
-					ActiveRecord::Base.establish_connection(@database)
-					require 'risu/base/schema'
-					Schema.migrate(direction)
+				puts "[*] Creating tables" if direction == :up && @options[:debug]
+				puts "[*] Dropping tables" if direction == :down
 
-					if direction == :up
-						puts "[*] Creating tables" if @options[:debug]
-						ver = Version.create
-						ver.version = Risu::VERSION
-						ver.save
-					end
-
-					puts "[*] Dropping tables" if direction == :down
-
-
-					return true, nil
-				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
-					$stderr.puts "[!] Database adapter not found, please check your configuration file"
-					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
-					exit(1)
-				rescue => e
-					# Includes SQLite3::SQLException, e.g. creating tables that exist
-					$stderr.puts "[!] Unable to #{direction == :up ? 'create' : 'drop'} tables: #{e.message}"
-					$stderr.puts e.backtrace.join("\n") if @options[:debug]
-					exit(1)
-				end
+				return true, nil
+			rescue Database::InvalidAdapter => e
+				return false, e.message
+			rescue Database::Error => e
+				database_failure(e)
 			end
 
-			# Establishes an [ActiveRecord::Base] database connection
-			# @TODO better comments
+			# Establishes an [ActiveRecord::Base] database connection, see
+			# Database#connect.
+			#
+			# Exits with status 1 if the connection fails.
+			#
+			# @return [ActiveRecord::ConnectionAdapters::AbstractAdapter,
+			#   Array(Boolean, String)] the connection, or [false, message] when
+			#   no adapter is configured
 			def db_connect
-				begin
-					if @database["adapter"].nil?
-						puts "[!] #{@database['adapter']}" if @options[:debug]
-
-						return false, "[!] Invalid database adapter, please check your configuration file"
-					end
-
-					# Keep the adapter's journaling and synchronous settings. Turning
-					# them off makes rollback undefined and lets an interrupted import
-					# corrupt the assessment database.
-					ActiveRecord::Base.establish_connection(@database)
-					connection = ActiveRecord::Base.connection
-
-					require 'risu/base/schema'
-					Schema.ensure_indexes(connection)
-
-					connection
-				rescue ActiveRecord::AdapterNotSpecified, ActiveRecord::AdapterNotFound => e
-					$stderr.puts "[!] Database adapter not found, please check your configuration file"
-					$stderr.puts "#{e.message}\n #{e.backtrace}" if @options[:debug]
-					exit(1)
-				rescue ActiveRecord::NoDatabaseError => nde
-					$stderr.puts "[!] Database not found. Please check your configuration file"
-					$stderr.puts "#{nde.message}\n #{nde.backtrace}" if @options[:debug]
-					exit(1)
-				#rescue Mysql2::Error => mse
-				#	puts "[!] Unable to connect to MySQL. \"#{mse.message}\" Please check your configuration file"
-				#	puts "#{mse.message}\n #{mse.backtrace}" if @options[:debug]
-				#	exit
-				rescue SQLite3::Exception => se
-					$stderr.puts "[!] Unable to open database. Please check your configuration file"
-					$stderr.puts "#{se.message}\n #{se.backtrace}" if @options[:debug]
-					exit(1)
-				rescue => e
-					$stderr.puts "[!] Exception (#{e.class})! #{e.message}\n #{e.backtrace}"
-					exit(1)
-				end
+				Database.new(@database).connect
+			rescue Database::InvalidAdapter => e
+				puts "[!] #{@database['adapter']}" if @options[:debug]
+				return false, e.message
+			rescue Database::Error => e
+				database_failure(e)
 			end
 
 			# Tests the database connection
 			#
-			# @return [Boolean] True on successful, False on failure
+			# @return [Array(Boolean, String)] whether it connected, and the
+			#   message to show
 			def test_connection?
 				begin
-
 					db_connect
 
-					if ActiveRecord::Base.connected? == true
+					if Database.new(@database).connected?
 						return true, "[*] Connection Test Successful"
 					else
 						return false, "[!] Connection Test Failed"
@@ -330,128 +197,27 @@ module Risu
 				end
 			end
 
-			# Parses all the command line options
-			def parse_options
-				begin
-					opts = OptionParser.new do |opt|
-						opt.banner =	"#{APP_NAME} v#{VERSION}\nJacob Hammack\nhttp://www.hammackj.com\n\n"
-						opt.banner << "Usage: #{APP_NAME} [options] [files_to_parse]"
-						opt.separator('')
-						opt.separator("Parse Options")
-
-						opt.on('--post-process', 'Preform post processing on the data') do |option|
-							@options[:post_process] = option
-						end
-
-						opt.separator('')
-						opt.separator("Reporting Options")
-
-						opt.on('-t', '--template FILE', 'The filename of the template to use') do |option|
-							@options[:template] = option
-						end
-
-						opt.on('-o', '--output-file FILE', 'The filename to output the generated report to') do |option|
-							@options[:output_file] = option
-						end
-
-						opt.on('--template-path DIR', "Loads custom templates and post processors from DIR (may be repeated). Only use directories you trust; the code in them is executed") do |option|
-							@options[:template_paths] << option
-						end
-
-						opt.on('--list-templates', "Lists all of the templates available to #{APP_NAME}") do |option|
-							@options[:list_templates] = option
-						end
-
-						opt.on('--list-post-process', "Lists all of the post processors available to #{APP_NAME}") do |option|
-							@options[:list_postprocesses] = option
-						end
-
-						# @TODO THIS NO WORK
-						#opt.on('--create-template NAME', "Creates a template file in the ~/.risu/templates directory") do |option|
-						#	if File.exists?(option) == true
-						#		puts "[!] Template "
-						#	end
-						#end
-
-						opt.separator('')
-						opt.separator('Configuration Options')
-
-						opt.on('--config-file FILE', "Loads configuration settings for the specified file. By default #{APP_NAME} loads #{CONFIG_FILE}") do |option|
-							if File.exist?(option) == true
-								@options[:config_file] = option
-							else
-								$stderr.puts "[!] Specified config file does not exist. Please specify a file that exists."
-								exit(1)
-							end
-						end
-
-						opt.on('--create-config-file [FILE]',"Creates a configuration file in the current directory with the specified name, Default is #{CONFIG_FILE}") do |option|
-							if option.nil?
-								option = CONFIG_FILE
-							end
-
-							if File.exist?(option) == true
-								$stderr.puts "[!] Configuration file already exists; If you wish to over-write this file please delete it."
-								exit(1)
-							else
-								if option.nil?
-									create_config
-								else
-									create_config option
-								end
-
-								exit
-							end
-						end
-
-						opt.separator('')
-						opt.separator('Database Options')
-
-						opt.on('--test-connection','Tests the database connection settings') do |option|
-							@options[:test_connection] = option
-						end
-
-						opt.on('--create-tables',"Creates the tables required for #{APP_NAME}") do |option|
-							@options[:create_tables] = option
-						end
-
-						opt.on('--drop-tables', "Deletes the tables and data from #{APP_NAME}") do |option|
-							@options[:drop_tables] = option
-						end
-
-						opt.separator ''
-						opt.separator 'Other Options'
-
-						opt.on_tail('-v', '--version', "Shows application version information") do
-							puts "#{APP_NAME}: #{VERSION}\nRuby Version: #{RUBY_VERSION}\nRubygems Version: #{Gem::VERSION}"
-							exit
-						end
-
-						opt.on('-d','--debug','Enable Debug Mode (More verbose output)') do |option|
-							@options[:debug] = true
-						end
-
-						opt.on('--console', 'Starts an ActiveRecord console into the configured database') do |option|
-							@options[:console] = option
-						end
-
-						opt.on_tail("-?", "--help", "Show this message") do
-							puts opt.to_s + "\n"
-							exit
-						end
-					end
-
-					if ARGV.any?
-						opts.parse!
-					else
-						puts opts.to_s + "\n"
-						exit
-					end
-				rescue OptionParser::ParseError => e
-					$stderr.puts "[!] #{e.message}"
-					$stderr.puts opts.to_s + "\n"
-					exit(1)
+			# Parses the command line options (see Options) and keeps the files
+			# to import, which are also left in +argv+.
+			#
+			# Exits for --version, --help, --create-config-file, no arguments and
+			# invalid options.
+			#
+			# @param argv [Array<String>] the arguments, ARGV by default
+			def parse_options argv = ARGV
+				options, files = Options.parse(argv)
+				@options = @options.merge(options)
+				@files = files
+				argv.replace(files)
+			rescue Options::Halt => halt
+				if halt.create_config_file
+					create_config(halt.create_config_file)
+					exit
 				end
+
+				stream = halt.error? ? $stderr : $stdout
+				halt.lines.each { |line| stream.puts line }
+				exit(halt.status)
 			end
 
 			# Main Application loop, handles all of the command line arguments and
@@ -522,7 +288,7 @@ module Risu
 				# given on this command line.
 				failed_files = []
 
-				ARGV.each do |file|
+				@files.each do |file|
 					begin
 						parse_file file
 
@@ -639,6 +405,18 @@ module Risu
 					puts "[!] Parse canceled!"
 					exit(1)
 				end
+			end
+
+			private
+
+			# Prints a database error, with its detail under --debug, and exits
+			# with status 1.
+			#
+			# @param error [Database::Error]
+			def database_failure error
+				$stderr.puts error.message
+				$stderr.puts error.debug_detail if @options[:debug] && error.debug_detail
+				exit(1)
 			end
 		end
 	end
