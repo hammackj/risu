@@ -9,6 +9,8 @@
 - `Risu::CLI::Application` keeps its methods but delegates the configuration file to `Risu::CLI::Configuration`, the command line switches to `Risu::CLI::Options` and database work to `Risu::CLI::Database` (#172). Switches, messages and exit statuses are unchanged.
 - `Host` and `Item` queries and statistics moved into modules by responsibility under `lib/risu/models/host/` and `lib/risu/models/item/` (#171). The models' methods, constants and relation chaining are unchanged.
 - `Host.unique_hosts_with_common_missing_patches` runs one query instead of one per host and rollup plugin (152 queries for 30 hosts and 5 rollups), and `Item.common_patch_risks`, `Item.critical_high_common_risks` and `Host.unique_hosts_with_critical_and_high` pluck IDs instead of loading whole findings. Their results are unchanged.
+- The `Host` and `Item` charts, report text and tables moved into `Charts`, `Narrative` and `Tables` modules (#171). Charts are drawn by `Risu::Graphs::PieChart` and `BarChart` from count maps that their narratives also use: `Host.windows_client_os_counts` and `Host.other_os_counts`, and `Item.severity_counts`, `stig_severity_counts`, `exploitability_counts`, `findings_by_age_counts`, `top_hosts_by_finding_count` and `risks_by_service_counts`. The images and text are unchanged. The unused `Risu::Graphs::TopVulnGraph` and `WindowsOSGraph` files, which were never loaded, are removed.
+- `Item.findings_by_age_graph` and `top_hosts_by_finding_count_graph` no longer load one plugin or host per row.
 
 # 1.12.1 (December 2026)
 

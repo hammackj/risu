@@ -41,6 +41,100 @@ module Risu
 					select("items.*").select("count(*) as count_all").joins(:plugin).where("plugin_id != 1").where(:severity => 4).group(:plugin_id).order("count_all DESC").limit(limit)
 				end
 
+				# Findings per service, the data behind the Risks by Service chart.
+				#
+				# @param limit [Integer] the most services, see risks_by_service
+				# @return [Array<Array(String, Integer)>] service name and its number of
+				#   findings of any severity
+				def risks_by_service_counts(limit=10)
+					Item.risks_by_service(limit).to_a.map do |service|
+						[service.svc_name, Item.all.where(:svc_name => service.svc_name).count]
+					end
+				end
+
+				# Active findings per severity, the data behind the Risks by Severity
+				# chart.
+				#
+				# @return [Hash{String => Integer}] "Critical", "High", "Medium" and
+				#   "Low" counts
+				def severity_counts
+					{
+						"Critical" => Item.critical_risks.count,
+						"High" => Item.high_risks.count,
+						"Medium" => Item.medium_risks.count,
+						"Low" => Item.low_risks.count
+					}
+				end
+
+				# Findings per STIG category, the data behind the STIGs by Severity
+				# chart.
+				#
+				# @return [Hash{String => Integer}] "Cat I", "Cat II" and "Cat III" counts
+				def stig_severity_counts
+					{
+						"Cat I" => Item.stig_findings("I").count,
+						"Cat II" => Item.stig_findings("II").count,
+						"Cat III" => Item.stig_findings("III").count
+					}
+				end
+
+				# Findings above informational with and without a public exploit, the
+				# data behind the Exploitability chart.
+				#
+				# @return [Hash{Symbol => Integer}] :exploitable and :not_exploitable
+				def exploitability_counts
+					exploitable = Item.joins("INNER JOIN plugins ON plugins.id = items.plugin_id")
+						.where("plugins.exploit_available = ?", true)
+						.where("items.severity > 0").count
+
+					{ :exploitable => exploitable, :not_exploitable => Item.where("severity > 0").count - exploitable }
+				end
+
+				# Age brackets of the plugins with critical or high findings, by
+				# vulnerability publication date, the data behind the Findings by Patch
+				# Age chart. Each plugin is counted once; plugins without a
+				# publication date are left out.
+				#
+				# @param today [Date]
+				# @return [Hash{String => Integer}] "<3mo", "3-6mo", "6mo-1yr", "1-3yr"
+				#   and ">3yr" counts, in that order
+				def findings_by_age_counts(today = Date.today)
+					brackets = { "<3mo" => 0, "3-6mo" => 0, "6mo-1yr" => 0, "1-3yr" => 0, ">3yr" => 0 }
+
+					Plugin.where(:id => Item.with_original_severity([3, 4]).select(:plugin_id))
+						.where.not(:vuln_publication_date => nil)
+						.pluck(:vuln_publication_date).each do |published|
+						days = (today - published.to_date).to_i
+
+						if days > 1095
+							brackets[">3yr"] += 1
+						elsif days > 365
+							brackets["1-3yr"] += 1
+						elsif days > 180
+							brackets["6mo-1yr"] += 1
+						elsif days > 90
+							brackets["3-6mo"] += 1
+						else
+							brackets["<3mo"] += 1
+						end
+					end
+
+					brackets
+				end
+
+				# The hosts with the most findings above informational, the data
+				# behind the Top Hosts by Finding Count chart.
+				#
+				# @param limit [Integer] the most hosts
+				# @return [Array<Array(String, Integer)>] host IP (or name when it has
+				#   no IP) and finding count, most findings first
+				def top_hosts_by_finding_count(limit=10)
+					counts = Item.where("severity > 0").group(:host_id).order("count_all DESC").limit(limit).count
+					labels = Host.where(:id => counts.keys).pluck(:id, :ip, :name).to_h { |id, ip, name| [id, ip || name] }
+
+					counts.filter_map { |host_id, count| [labels[host_id], count] if labels.key?(host_id) }
+				end
+
 				# Queries for all the Critical risks by host
 				#
 				# @deprecated This function shouldn't be used it has been replaced by critical_risks_by_host

@@ -40,21 +40,13 @@ module Risu
 
 			# @return [StringIO] the chart as PNG data
 			def to_png
-				g = Gruff::Bar.new(Risu::GRAPH_WIDTH)
-				g.title = "Findings Trend"
-				g.sort = false
-				g.marker_count = 1
-				g.theme = {
-					:colors => Risu::GRAPH_COLORS,
-					:background_colors => %w(white white)
-				}
-
-				g.data("Persistent (#{@persistent})", @persistent)
-				g.data("New (#{@new_findings})", @new_findings)
-
-				image = g.to_image
-				image.format = 'png'
-				StringIO.new(image.to_blob)
+				BarChart.new(
+					title: "Findings Trend",
+					series: [["Persistent (#{@persistent})", @persistent], ["New (#{@new_findings})", @new_findings]],
+					colors: Risu::GRAPH_COLORS,
+					sort: false,
+					marker_count: 1
+				).to_png
 			end
 		end
 	end

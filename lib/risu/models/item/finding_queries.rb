@@ -310,6 +310,13 @@ module Risu
 				def critical_high_common_risks_count
 					critical_high_common_risks().size
 				end
+
+				# Returns the plugin that this [Item] belongs to
+				#
+				# @return [Plugin] the that this [Item] references
+				def plugin
+					Plugin.where(:id => Item.first.attributes["plugin_id"])
+				end
 			end
 
 			extend FindingQueries
