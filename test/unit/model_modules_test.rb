@@ -59,4 +59,14 @@ class ModelModulesTest < ActiveSupport::TestCase
 		assert Host.respond_to?(:auth_coverage_graph_data)
 		assert @a.respond_to?(:os_confident?)
 	end
+
+	test "charts, narratives and tables are reached through the model" do
+		assert_equal "\x89PNG".b, Host.windows_os_graph.read(4)
+		assert_match(/Windows/, Host.windows_os_graph_text)
+		assert_equal :excellent, Item.risk_band(0)
+		assert_equal "excellent", Item.adjective_for_risk_text(0)
+		assert_kind_of String, Item::RISK_BAND_TEXT[:poor]
+		assert_equal "Synthetic", Item.scrub_plugin_name("Synthetic (Remote)")
+		assert_equal "\x89PNG".b, Item.risks_by_severity_graph.read(4)
+	end
 end

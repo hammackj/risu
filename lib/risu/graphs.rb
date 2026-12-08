@@ -24,4 +24,5 @@ module Risu
 	end
 end
 
+require 'risu/graphs/chart'
 require 'risu/graphs/findings_trend_graph'

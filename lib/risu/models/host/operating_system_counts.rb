@@ -35,6 +35,30 @@ module Risu
 			# Windows client versions, which have their own chart.
 			WINDOWS_CLIENT_OS_SCOPES = [:os_windows_xp, :os_windows_vista, :os_windows_7, :os_windows_8, :os_windows_10, :os_windows_11].freeze
 
+			# Windows client versions in the Windows client OS chart: chart label,
+			# scope and the name used in the chart's narrative.
+			WINDOWS_CLIENT_OS_BUCKETS = [
+				["XP", :os_windows_xp, "Windows XP"],
+				["Vista", :os_windows_vista, "Windows Vista"],
+				["7", :os_windows_7, "Windows 7"],
+				["8", :os_windows_8, "Windows 8"],
+				["10", :os_windows_10, "Windows 10"],
+				["11", :os_windows_11, "Windows 11"]
+			].freeze
+
+			# Operating systems in the non-Windows OS chart: chart label and scope.
+			OTHER_OS_BUCKETS = [
+				["Linux", :os_linux],
+				["OSX", :os_osx],
+				["FreeBSD", :os_freebsd],
+				["NetBSD", :os_netbsd],
+				["Cisco IOS", :os_cisco],
+				["VxWorks", :os_vxworks],
+				["VMware", :os_vmware_esx],
+				["AIX", :os_aix],
+				["Other", :os_other]
+			].freeze
+
 			# Host counts by operating system: the data behind the OS charts and the
 			# unsupported OS checks.
 			module OperatingSystemCounts
@@ -74,22 +98,29 @@ module Risu
 					windows_server_os_counts.any?
 				end
 
+				# Number of hosts per Windows client version, the data behind the
+				# Windows client OS chart and its narrative.
+				#
+				# @return [Hash{String => Integer}] chart label => host count for every
+				#   WINDOWS_CLIENT_OS_BUCKETS entry, zeros included, in that order
+				def windows_client_os_counts
+					WINDOWS_CLIENT_OS_BUCKETS.to_h { |label, scope, _name| [label, Host.public_send(scope).count] }
+				end
+
+				# Number of hosts per non-Windows operating system, the data behind the
+				# non-Windows OS chart and its narrative.
+				#
+				# @return [Hash{String => Integer}] chart label => host count for every
+				#   OTHER_OS_BUCKETS entry, zeros included, in that order
+				def other_os_counts
+					OTHER_OS_BUCKETS.to_h { |label, scope| [label, Host.public_send(scope).count] }
+				end
+
 				# Checks whether there is data available to render the Windows client OS graph
 				#
 				# @return [Boolean] true if any Windows client OS hosts exist
 				def windows_client_os_graph_has_data?
-					xp = Host.os_windows_xp.to_a.size
-					vista = Host.os_windows_vista.to_a.size
-					w7 = Host.os_windows_7.to_a.size
-					w8 = Host.os_windows_8.to_a.size
-					w10 = Host.os_windows_10.to_a.size
-					w11 = Host.os_windows_11.to_a.size
-
-					if xp == 0 && vista == 0 && w7 == 0 && w8 == 0 && w10 ==0 && w11 == 0
-						return false
-					else
-						return true
-					end
+					windows_client_os_counts.values.any?(&:positive?)
 				end
 
 				# Checks whether there is data available to render the non-Windows OS graph
@@ -97,29 +128,7 @@ module Risu
 				# @deprecated
 				# @return [Boolean] true if any non-Windows OS hosts exist
 				def other_os_graph_has_data?
-					linux = Host.os_linux.to_a.size
-					osx = Host.os_osx.to_a.size
-					freebsd = Host.os_freebsd.to_a.size
-					netbsd = Host.os_netbsd.to_a.size
-					cisco = Host.os_cisco.to_a.size
-					vxworks = Host.os_vxworks.to_a.size
-					esx = Host.os_vmware_esx.to_a.size
-					aix = Host.os_aix.to_a.size
-					other = Host.os_other.to_a.size
-
-					if linux == 0 &&
-						osx == 0 &&
-						freebsd == 0 &&
-						netbsd == 0 &&
-						cisco == 0 &&
-						vxworks == 0 &&
-						esx == 0 &&
-						aix == 0 &&
-						other == 0
-						return false
-					else
-						return true
-					end
+					other_os_counts.values.any?(&:positive?)
 				end
 
 				# Determines whether any unsupported operating systems exist on the network
