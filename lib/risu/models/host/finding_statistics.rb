@@ -69,21 +69,11 @@ module Risu
 
 				# Returns unique host IDs that have either critical or high findings
 				#
-				# @return [Array<Integer>] deduplicated list of host IDs
+				# @return [Array<Integer>] deduplicated list of host IDs, hosts with
+				#   critical findings first, each group by finding count descending
 				def unique_hosts_with_critical_and_high
-					hosts = Array.new
-					crit = Item.critical_risks_by_host(Host.all.size)
-
-					crit.each do |item|
-						hosts.push(item.host_id)
-					end
-
-					high = Item.high_risks_by_host(Host.all.size)
-
-					high.each do |item|
-						hosts.push(item.host_id)
-					end
-
+					hosts = Item.critical_risks_by_host(Host.count).pluck(:host_id)
+					hosts.concat(Item.high_risks_by_host(Host.count).pluck(:host_id))
 					hosts.uniq
 				end
 
@@ -96,23 +86,16 @@ module Risu
 
 				# Returns unique host IDs that are missing common rollup patches
 				#
-				# Checks each host against Risu Rollup Plugins family to identify
-				# hosts with commonly missing software patches.
+				# A host is included when it has a finding from any plugin in the
+				# Risu Rollup Plugins family. One query, whatever the number of hosts
+				# and rollup plugins.
 				#
-				# @return [Array<Integer>] deduplicated list of host IDs missing common patches
+				# @return [Array<Integer>] deduplicated list of host IDs missing common
+				#   patches, in ID order
 				def unique_hosts_with_common_missing_patches
-					results = Array.new
+					rollups = Plugin.where(:family_name => "Risu Rollup Plugins").select(:id)
 
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-					hosts = Host.all
-
-					hosts.each do |host|
-						common_patches.each do |plugin|
-							results.push(host.id) if host.items.where(:plugin_id => plugin.id).count > 0
-						end
-					end
-
-					results.uniq
+					Host.where(:id => Item.where(:plugin_id => rollups).select(:host_id)).order(:id).pluck(:id)
 				end
 
 				def uniquie_hosts_with_critical_high_common

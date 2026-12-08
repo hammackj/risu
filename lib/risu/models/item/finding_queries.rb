@@ -288,44 +288,23 @@ module Risu
 					where('plugin_id IN (:plugins)', :plugins => Plugin.where(:stig_severity => category).select(:id)).order("severity DESC")
 				end
 
+				# IDs of the findings from plugins in the Risu Rollup Plugins family,
+				# by plugin then finding ID.
+				#
+				# @return [Array<Integer>]
 				def common_patch_risks
-					results = Array.new
+					rollups = Plugin.where(:family_name => "Risu Rollup Plugins").select(:id)
 
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-
-					common_patches.each do |plugin|
-						items = Item.where(:plugin_id => plugin.id).to_a
-						items.each do |item|
-							results.push(item.id)
-						end
-					end
-
-					results
+					Item.where(:plugin_id => rollups).order(:plugin_id, :id).pluck(:id)
 				end
 
+				# IDs of the rollup findings (common_patch_risks), then the critical
+				# and the high findings. A critical or high rollup finding is listed
+				# twice, so the count matches the sum of the three groups.
+				#
+				# @return [Array<Integer>]
 				def critical_high_common_risks
-					results = Array.new
-
-					common_patches = Plugin.where(:family_name => "Risu Rollup Plugins").group(:id)
-
-					common_patches.each do |plugin|
-						items = Item.where(:plugin_id => plugin.id).to_a
-						items.each do |item|
-							results.push(item.id)
-						end
-					end
-
-					items = Item.critical_risks.to_a
-					items.each do |item|
-						results.push(item.id)
-					end
-
-					items = Item.high_risks.to_a
-					items.each do |item|
-						results.push(item.id)
-					end
-
-					results
+					common_patch_risks + Item.critical_risks.order(:id).pluck(:id) + Item.high_risks.order(:id).pluck(:id)
 				end
 
 				def critical_high_common_risks_count
