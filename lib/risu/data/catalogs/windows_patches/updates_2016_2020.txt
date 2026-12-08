@@ -1,0 +1,542 @@
+# Microsoft Windows patch rollup (MicrosoftWindowsPatches): Security bulletins from late 2016, then monthly KB updates to 2020.
+#
+# One Nessus plugin ID per line, optionally followed by a comma and a
+# comment (by convention "#SEVERITY, plugin name"). Blank lines and lines
+# starting with # are ignored. Shards are read in the order listed in
+# Risu::Catalogs::WindowsPatches::SHARDS.
+
+94638, #HIGH, MS16-137: Security Update for Windows Authentication Methods (3199173)
+94639, #LOW, MS16-138: Security Update for Microsoft Virtual Hard Disk Driver (3199647)
+94641, #MEDIUM, MS16-140: Security Update for Boot Manager (3193479)
+94643, #HIGH, MS16-142: Cumulative Security Update for Internet Explorer (3198467)
+97729, #HIGH, MS17-006: Cumulative Security Update for Internet Explorer (4013073)
+97731, #HIGH, MS17-009: Security Update for Microsoft Windows PDF Library (4010319)
+97732, #HIGH, MS17-011: Security Update for Microsoft Uniscribe (4013076)
+97733, #HIGH, MS17-017: Security Update for Windows Kernel (4013081)
+97738, #HIGH, MS17-018: Security Update for Windows Kernel-Mode Drivers (4013083)
+97794, #HIGH, MS17-013: Security Update for Microsoft Graphics Component (4013075)
+99312, #HIGH, Windows 8.1 and Windows Server 2012 R2 April 2017 Security Updates
+97740, #HIGH, MS17-014: Security Update for Microsoft Office (4013241)
+99314, #HIGH, Security Update for Microsoft Office Products (April 2017) (Petya)
+100103, #HIGH, Security Update for Microsoft Office Products (May 2017)
+100058, #HIGH, Windows 7 and Windows Server 2008 R2 May 2017 Security Updates
+100761, #CRITICAL, Windows 7 and Windows Server 2008 R2 June 2017 Security Updates
+101367, #CRITICAL, Windows 7 and Windows Server 2008 R2 July 2017 Security Updates
+100767, #HIGH, KB4023307: Security Update for the Windows Uniscribe Remote Code Execution Vulnerability for Microsoft Silverlight 5 (June 2017)
+101371, #HIGH, Security Update for Microsoft Office Products (July 2017)
+102267, #HIGH, Windows 7 and Windows Server 2008 R2 August 2017 Security Updates
+94632, #HIGH, MS16-131: Security Update for Microsoft Video Control (3199151)
+102035, #HIGH, Security Updates for Outlook (July 2017)
+99304, #HIGH, Windows 7 and Windows 2008 R2 April 2017 Security Updates (Petya)
+99365, #HIGH, Security and Quality Rollup for .NET Framework (April 2017)
+100551, #HIGH, Microsoft Malware Protection Engine < 1.1.13804 Multiple Vulnerabilities
+102270, #HIGH, Windows 8.1 and Windows Server 2012 R2 August 2017 Security Updates
+97734, #MEDIUM, MS17-020: Security Update for Windows DVD Maker (3208223)
+97736, #LOW, MS17-021: Security Update for Windows DirectShow (4010318)
+97741, #MEDIUM, MS17-016: Security Update for Windows IIS (4013074)
+97742, #MEDIUM, MS17-022: Security Update for Microsoft XML Core Services (4010321)
+55286, #HIGH, MS11-048: Vulnerability in SMB Server Could Allow Denial of Service (2536275) (remote check)
+58435, #HIGH, MS12-020: Vulnerabilities in Remote Desktop Could Allow Remote Code Execution (2671387) (uncredentialed check)
+79638, #CRITICAL, MS14-066: Vulnerability in Schannel Could Allow Remote Code Execution (2992611) (uncredentialed check)
+99286, #HIGH, KB4015217: Windows 10 1607 April 2017 Cumulative Update
+100059, #HIGH, KB4019472: Windows 10 Version 1607 and Windows Server 2016 May 2017 Cumulative Update
+100760, #CRITICAL, KB4022715: Windows 10 Version 1607 and Windows Server 2016 June 2017 Cumulative Update
+101366, #CRITICAL, KB4025339: Windows 10 Version 1607 and Windows Server 2016 July 2017 Cumulative Update
+97730, #HIGH, MS17-007: Cumulative Security Update for Microsoft Edge (4013071)
+94340, #HIGH, MS16-128: Security Update for Adobe Flash Player (3201860)
+94630, #HIGH, MS16-129: Cumulative Security Update for Microsoft Edge (3199057)
+94642, #HIGH, MS16-141: Security Update for Adobe Flash Player (3202790)
+95767, #MEDIUM, MS16-150: Security Update for Secure Kernel Mode (3205642)
+95771, #HIGH, MS16-154: Security Update for Adobe Flash Player (3209498)
+95809, #HIGH, MS16-145: Cumulative Security Update for Microsoft Edge (3204062)
+96392, #HIGH, MS17-003: Security Update for Adobe Flash Player (3214628)
+97325, #HIGH, MS17-005: Security Update for Adobe Flash Player (4010250)
+97735, #HIGH, MS17-023: Security Update for Adobe Flash Player (4014329)
+99290, #CRITICAL, KB4018483: Security update for Adobe Flash Player (April 2017)
+100062, #HIGH, KB4020821: Security update for Adobe Flash Player (May 2017)
+100766, #CRITICAL, KB4022730: Security update for Adobe Flash Player (June 2017)
+101370, #HIGH, KB4025376: Security update for Adobe Flash Player (July 2017)
+102266, #HIGH, KB4034662: Security update for Adobe Flash Player (August 2017)
+102683, #CRITICAL, Microsoft Windows Search Remote Code Execution Vulnerability (CVE-2017-8543)
+100054, #HIGH, Windows Server 2012 May 2017 Security Updates
+100762, #CRITICAL, Windows Server 2012 June 2017 Security Updates
+100764, #CRITICAL, Windows 8.1 and Windows Server 2012 R2 June 2017 Security Updates
+101365, #CRITICAL, Windows 8.1 and Windows Server 2012 R2 July 2017 Security Updates
+101375, #CRITICAL, Windows Server 2012 July 2017 Security Updates
+102264, #HIGH, KB4034658: Windows 10 Version 1607 and Windows Server 2016 August 2017 Cumulative Update
+97745, #HIGH, MS17-008: Security Update for Windows Hyper-V (4013082)
+102268, #HIGH, Windows Server 2012 August 2017 Security Updates
+101027, #HIGH, Microsoft Malware Protection Engine < 1.1.13903 RCE
+95772, #MEDIUM, MS16-155: Security Update for .NET Framework (3205640)
+96390, #MEDIUM, MS17-001: Security Update for Microsoft Edge (3214288)
+35362, #CRITICAL, MS09-001: Microsoft Windows SMB Vulnerabilities Remote Code Execution (958687) (uncredentialed check)
+100763, #CRITICAL, KB4022725: Windows 10 Version 1703 June 2017 Cumulative Update
+103123, #HIGH, Security Updates for Microsoft Skype for Business and Microsoft Lync and Microsoft Live Meeting (September 2017)
+103138, #HIGH, Security Update for Microsoft Office Excel Products (September 2017)
+103131, #HIGH, Windows 8.1 and Windows Server 2012 R2 September 2017 Security Updates
+103127, #HIGH, Windows 7 and Windows Server 2008 R2 September 2017 Security Updates
+103746, #CRITICAL, Windows 7 and Windows Server 2008 R2 October 2017 Security Updates (KRACK)
+103220, #HIGH, KB4038806: Security update for Adobe Flash Player (September 2017)
+103750, #CRITICAL, Windows 8.1 and Windows Server 2012 R2 October 2017 Security Updates (KRACK)
+103924, #MEDIUM, KB4049179: Security update for Adobe Flash Player (October 2017)
+100768, #HIGH, Security Update for Live Meeting 2007 / Lync 2010 and 2013 / Skype for Business 2016 (June 2017)
+100782, #HIGH, Security Update for Microsoft Office Products (June 2017)
+103122, #HIGH, Security Updates for Microsoft Publisher Products (September 2017)
+103133, #HIGH, Security Updates for Microsoft Office Products (September 2017)
+103136, #HIGH, Security Updates for Microsoft Powerpoint Products (September 2017)
+103456, #HIGH, Security Updates for Outlook (September 2017)
+103745, #CRITICAL, KB4041676: Windows 10 Version 1703 October 2017 Cumulative Update (KRACK)
+103752, #MEDIUM, Security Updates for Outlook (October 2017)
+103784, #HIGH, Security Updates for Microsoft Office Products (October 2017)
+103876, #MEDIUM, Microsoft Windows SMB Server (2017-10) Multiple Vulnerabilities (uncredentialed check)
+103137, #HIGH, Security and Quality Rollup for .NET Framework (Sep 2017)
+100464, #HIGH, Microsoft Windows SMBv1 Multiple Vulnerabilities
+40887, #CRITICAL, MS09-050: Microsoft Windows SMB2 _Smb2ValidateProviderCallback() Vulnerability (975497) (EDUCATEDSCHOLAR) (uncredentialed check)
+100791, #CRITICAL, Microsoft Security Advisory 4025685: Guidance for older platforms (XP / 2003) (EXPLODINGCAN)
+104892, #HIGH, Security Updates for Internet Explorer (June 2017)
+105552, #HIGH, KB4056897: Windows 7 and Windows Server 2008 R2 January 2018 Security Update (Meltdown)(Spectre)
+105546, #HIGH, Security Updates for Internet Explorer (January 2018)
+105731, #MEDIUM, Security and Quality Rollup for .NET Framework (January 2018)
+104893, #HIGH, Security Updates for Internet Explorer (May 2017)
+99523, #CRITICAL, Microsoft Windows Server 2003 IIS 6.0 WebDAV PROPFIND Request Handling RCE (EXPLODINGCAN)
+105553, #HIGH, KB4056898: Windows 8.1 and Windows Server 2012 R2 January 2018 Security Update (Meltdown)(Spectre)
+106800, #HIGH, KB4074597: Windows 8.1 and Windows Server 2012 R2 February 2018 Security Update
+106804, #HIGH, Security Updates for Internet Explorer (February 2018)
+108291, #HIGH, KB4088879: Windows 8.1 and Windows Server 2012 R2 March 2018 Security Update (Meltdown)(Spectre)
+104554, #HIGH, Windows 8.1 and Windows Server 2012 R2 November 2017 Security Updates
+104890, #HIGH, Security Updates for Internet Explorer (August 2017)
+104891, #HIGH, Security Updates for Internet Explorer (July 2017)
+104894, #HIGH, Security Updates for Internet Explorer (November 2017)
+104895, #HIGH, Security Updates for Internet Explorer (October 2017)
+104896, #HIGH, Security Updates for Internet Explorer (September 2017)
+105185, #HIGH, Windows 8.1 and Windows Server 2012 R2 December 2017 Security Updates
+105188, #HIGH, Security Updates for Internet Explorer (December 2017)
+105109, #HIGH, Microsoft Malware Protection Engine < 1.1.14405.2 RCE
+104553, #HIGH, Windows 7 and Windows Server 2008 R2 November 2017 Security Updates
+105184, #HIGH, Windows 7 and Windows Server 2008 R2 December 2017 Security Updates
+106802, #HIGH, KB4074587: Windows 7 and Windows Server 2008 R2 February 2018 Security Update
+108290, #HIGH, KB4088878: Windows 7 and Windows Server 2008 R2 March 2018 Security Update (Meltdown)(Spectre)
+108295, #HIGH, Security Updates for Internet Explorer (March 2018)
+108757, #HIGH, KB4100480: Windows Kernel Elevation of Privilege Vulnerability
+108813, #HIGH, Microsoft Malware Protection Engine < 1.1.14700.5 RCE
+108966, #HIGH, KB4093108: Windows 7 and Windows Server 2008 R2 April 2018 Security Update
+108971, #HIGH, Security Updates for Internet Explorer (April 2018)
+109652, #MEDIUM, Security Updates for Microsoft .NET Framework (May 2018)
+109604, #HIGH, KB4103712: Windows 7 and Windows Server 2008 R2 May 2018 Security Update
+109613, #HIGH, Security Updates for Internet Explorer (May 2018)
+109605, #HIGH, KB4103721: Windows 10 Version 1803 and Windows Server Version 1803 May 2018 Security Update
+110487, #HIGH, KB4284835: Windows 10 Version 1803 and Windows Server Version 1803 June 2018 Security Update
+108964, #HIGH, KB4093112: Windows 10 Version 1709 and Windows Server Version 1709 April 2018 Security Update (Meltdown)(Spectre)
+109608, #HIGH, KB4103727: Windows 10 Version 1709 and Windows Server Version 1709 May 2018 Security Update
+108284, #HIGH, KB4088776: Windows 10 Version 1709 and Windows Server Version 1709 March 2018 Security Update
+110485, #HIGH, KB4284819: Windows 10 Version 1709 and Windows Server Version 1709 June 2018 Security Update
+104551, #HIGH, KB4048955: Windows 10 Version 1709 and Windows Server Version 1709 November 2017 Cumulative Update
+105550, #HIGH, KB4056892: Windows 10 Version 1709 and Windows Server Version 1709 January 2018 Security Update (Meltdown)(Spectre)
+106795, #HIGH, KB4074588: Windows 10 Version 1709 and Windows Server Version 1709 February 2018 Security Update
+104889, #HIGH, Security Updates for Internet Explorer (April 2017)
+110490, #HIGH, KB4284874: Windows 10 Version 1703 June 2018 Security Update
+110494, #HIGH, Security Updates for Internet Explorer (June 2018)
+105183, #HIGH, KB4054517: Windows 10 Version 1709 and Windows Server Version 1709 December 2017 Security Update
+103128, #HIGH, KB4038782: Windows 10 Version 1607 and Windows Server 2016 September 2017 Cumulative Update
+103134, #HIGH, Security Updates for Microsoft Office Compatibility Pack SP3 (September 2017)
+103751, #HIGH, Security Updates for Microsoft Office Compatibility Pack SP3 (October 2017)
+103754, #HIGH, Security Update for Microsoft Office Word Viewer (October 2017)
+104558, #HIGH, Security Updates for Microsoft Office Compatibility SP3 (November 2017)
+104559, #HIGH, Security Updates for Microsoft Office Viewer Products (November 2017)
+110990, #HIGH, Security Updates for Microsoft .NET Framework (July 2018) (deprecated)
+111689, #HIGH, KB4343899: Windows 7 and Windows Server 2008 R2 August 2018 Security Update (Foreshadow)
+104556, #HIGH, Security Updates for Microsoft Excel Products (November 2017)
+104562, #HIGH, Security Updates for Microsoft Word Products (November 2017)
+52544, #CRITICAL, Microsoft Forefront Endpoint Protection / System Center Endpoint Protection / Anti-malware Client Detection and Status
+109684, #CRITICAL, Security Updates for Exchange (May 2018)
+111755, #CRITICAL, Security Updates for Exchange (August 2018)
+110994, #MEDIUM, Security Updates for Microsoft Word Products (July 2018)
+108969, #HIGH, Security Updates for Microsoft Excel Products (April 2018)
+108972, #HIGH, Security Updates for Microsoft Office Products (April 2018)
+109612, #HIGH, Security Updates for Microsoft Excel Products (May 2018)
+109614, #HIGH, Security Updates for Microsoft Office Products (May 2018)
+109617, #HIGH, Security Updates for Microsoft Word Products (May 2018)
+110495, #HIGH, Security Updates for Microsoft Office Products (June 2018)
+110499, #MEDIUM, Security Updates for Outlook (June 2018)
+110500, #MEDIUM, Security Updates for Microsoft Publisher Products (June 2018)
+104557, #HIGH, Security Updates for Microsoft Office Products (November 2017)
+105189, #HIGH, Security Updates for Microsoft Office Products (December 2017)
+105192, #HIGH, Security Updates for Microsoft Word Products (December 2017)
+105694, #HIGH, Security Updates for Microsoft Excel Products (January 2018)
+105699, #HIGH, Security Updates for Outlook (January 2018)
+105700, #HIGH, Security Updates for Microsoft Word Products (January 2018)
+105728, #HIGH, Security Updates for Microsoft Office Products (January 2018)
+106805, #HIGH, Security Updates for Microsoft Office Products (February 2018)
+106807, #HIGH, Security Updates for Outlook (February 2018)
+108301, #HIGH, Security Updates for Microsoft Word Products (March 2018)
+110982, #HIGH, KB4338823: Windows 7 and Windows Server 2008 R2 July 2018 Security Update
+110991, #HIGH, Security Updates for Internet Explorer (July 2018)
+111694, #HIGH, Security Updates for Microsoft Excel Products (August 2018)
+111696, #MEDIUM, Security Updates for Microsoft Office Products (August 2018)
+111787, #HIGH, Security Updates for Microsoft Powerpoint Products (August 2018)
+111685, #HIGH, KB4343887: Windows 10 Version 1607 and Windows Server 2016 August 2018 Security Update (Foreshadow)
+111690, #HIGH, KB4343896: Windows Server 2012 August 2018 Security Update (Foreshadow)
+103135, #HIGH, Security Updates for Microsoft Office Viewers (September 2017)
+103569, #HIGH, Windows Defender Antimalware/Antivirus Signature Definition Check
+103749, #CRITICAL, KB4041691: Windows 10 Version 1607 and Windows Server 2016 October 2017 Cumulative Update (KRACK)
+104549, #HIGH, KB4048953: Windows 10 Version 1607 and Windows Server 2016 November 2017 Cumulative Update
+111695, #HIGH, Security Updates for Internet Explorer (August 2018)
+110486, #HIGH, KB4284867: Windows 7 and Windows Server 2008 R2 June 2018 Security Update
+111698, #HIGH, Security Updates for Microsoft Office Viewer Products / Office Compatibility Products (August 2018)
+110491, #HIGH, KB4284880: Windows 10 Version 1607 and Windows Server 2016 June 2018 Security Update
+110980, #HIGH, KB4338814: Windows 10 Version 1607 and Windows Server 2016 July 2018 Security Update
+111008, #HIGH, Security Updates for Microsoft Office Viewer Products / Office Compatibility Products (July 2018)
+108967, #HIGH, KB4093119: Windows 10 Version 1607 and Windows Server 2016 April 2018 Security Update
+108970, #HIGH, Security Updates for Microsoft Office Viewer Products (April 2018)
+108973, #HIGH, Security Updates for Microsoft Office Compatibility Products (April 2018)
+109606, #HIGH, KB4103723: Windows 10 Version 1607 and Windows Server 2016 May 2018 Security Update
+109615, #HIGH, Security Updates for Microsoft Office Compatibility Products (May 2018)
+105695, #HIGH, Security Updates for Microsoft Office Compatibility SP3 (January 2018)
+105697, #HIGH, Security Updates for Microsoft Office Viewer Products (January 2018)
+106796, #HIGH, KB4074590: Windows 10 Version 1607 and Windows Server 2016 February 2018 Security Update (Meltdown)(Spectre)
+106817, #HIGH, Security Updates for Microsoft Word Viewer (February 2018)
+108289, #HIGH, KB4088787: Windows 10 Version 1607 and Windows Server 2016 March 2018 Security Update
+108292, #HIGH, KB4088880: Windows Server 2012 March 2018 Security Update (Meltdown)(Spectre)
+108297, #HIGH, Security Updates for Microsoft Office Compatibility Products (March 2018)
+105548, #HIGH, KB4056890: Windows 10 Version 1607 and Windows Server 2016 January 2018 Security Update (Meltdown)(Spectre)
+105180, #HIGH, KB4053579: Windows 10 Version 1607 and Windows Server 2016 December 2017 Security Update
+103132, #HIGH, Windows Server 2012 September 2017 Security Updates
+117421, #MEDIUM, Security Updates for Microsoft Excel Products (September 2018)
+117423, #HIGH, Security Updates for Internet Explorer (September 2018)
+117418, #CRITICAL, KB4457145: Windows 7 and Windows Server 2008 R2 September 2018 Security Update
+117426, #HIGH, Security Updates for Microsoft Word Products (September 2018)
+117411, #CRITICAL, KB4457128: Windows 10 Version 1803 and Windows Server Version 1803 September 2018 Security Update
+111691, #HIGH, KB4343902: Security update for Adobe Flash Player (August 2018)
+110984, #HIGH, KB4338825: Windows 10 Version 1709 and Windows Server Version 1709 July 2018 Security Update
+111687, #HIGH, KB4343897: Windows 10 Version 1709 And Windows Server Version 1709 August 2018 Security Update (Foreshadow)
+117417, #CRITICAL, KB4457142: Windows 10 Version 1709 and Windows Server Version 1709 September 2018 Security Update
+111688, #HIGH, KB4343888: Windows 8.1 and Windows Server 2012 R2 August 2018 Security Update (Foreshadow)
+117412, #CRITICAL, KB4457143: Windows 8.1 and Windows Server 2012 R2 September 2018 Security Update
+103748, #CRITICAL, Windows Server 2012 October 2017 Security Updates (KRACK)
+104555, #HIGH, Windows Server 2012 November 2017 Security Updates
+105186, #HIGH, Windows Server 2012 December 2017 Security Updates
+105554, #HIGH, KB4056899: Windows Server 2012 January 2018 Security Update
+106799, #HIGH, KB4074589: Windows Server 2012 February 2018 Security Update
+108968, #HIGH, KB4093122: Windows Server 2012 April 2018 Security Update
+109610, #HIGH, KB4103726: Windows Server 2012 May 2018 Security Update
+110488, #HIGH, KB4284846: Windows Server 2012 June 2018 Security Update
+110987, #HIGH, KB4338820: Windows Server 2012 July 2018 Security Update
+117424, #MEDIUM, Security Updates for Microsoft Office Compatibility Products (September 2018)
+117415, #CRITICAL, KB4457140: Windows Server 2012 September 2018 Security Update
+117422, #MEDIUM, Security Updates for Microsoft Office Viewer Products (September 2018)
+118001, #HIGH, KB4462915: Windows 7 and Windows Server 2008 R2 October 2018 Security Update
+118007, #HIGH, Security Updates for Microsoft Excel Products (October 2018)
+118009, #HIGH, Security Updates for Internet Explorer (October 2018)
+118010, #HIGH, Security Updates for Microsoft Office Products (October 2018)
+118014, #HIGH, Security Updates for Outlook (October 2018)
+118015, #HIGH, Security Updates for Microsoft PowerPoint Products (October 2018)
+118016, #HIGH, Security Updates for Microsoft Word Products (October 2018)
+108962, #HIGH, KB4093110: Security update for Adobe Flash Player (April 2018)
+101374, #CRITICAL, Windows 2008 July 2017 Multiple Security Updates
+109609, #CRITICAL, KB4103729: Security update for Adobe Flash Player (May 2018)
+110414, #CRITICAL, KB4287903: Security update for Adobe Flash Player (June 2018)
+110988, #MEDIUM, KB4338832: Security update for Adobe Flash Player (July 2018)
+111700, #HIGH, Security Updates for Windows Server 2008 (August 2018) (Foreshadow)
+117998, #HIGH, KB4462918: Windows 10 Version 1709 and Windows Server Version 1709 October 2018 Security Update
+119589, #CRITICAL, KB4471329: Windows 10 Version 1709 and Windows Server Version 1709 December 2018 Security Update
+119771, #HIGH, KB4483232: Windows 10 Version 1709 and Windows Server Version 1709 December 2018 OOB Security Update
+118915, #HIGH, KB4467686: Windows 10 Version 1709 and Windows Server Version 1709 November 2018 Security Update
+119612, #CRITICAL, Security Updates for Microsoft .NET Framework (December 2018)
+121020, #HIGH, KB4480978: Windows 10 Version 1709 and Windows Server Version 1709 January 2019 Security Update
+121024, #HIGH, Security Updates for Microsoft Office Products (January 2019)
+121028, #HIGH, Security Updates for Microsoft Word Products (January 2019)
+117431, #CRITICAL, Security Updates for Microsoft .NET Framework (September 2018)
+121021, #MEDIUM, Security Updates for Microsoft .NET Framework (January 2019)
+121027, #MEDIUM, Security Updates for Outlook (January 2019)
+121035, #LOW, Security Updates for Windows 10 / Windows Server 2016 (January 2019) (Spectre)
+119609, #HIGH, Security Updates for Microsoft Office Viewer Products (December 2018)
+119582, #CRITICAL, KB4471328: Windows 7 and Windows Server 2008 R2 December 2018 Security Update
+122234, #HIGH, Security Updates for Microsoft .NET Framework (February 2019)
+118913, #CRITICAL, KB4467106: Windows 7 and Windows Server 2008 R2 November 2018 Security Update
+121017, #HIGH, KB4480960: Windows 7 and Windows Server 2008 R2 January 2019 Security Update
+122118, #HIGH, KB4486564: Windows 7 and Windows Server 2008 R2 February 2019 Security Update
+122782, #HIGH, KB4489885: Windows 7 and Windows Server 2008 R2 March 2019 Security Update
+118922, #HIGH, Security Updates for Internet Explorer (November 2018)
+119594, #HIGH, Security Updates for Internet Explorer (December 2018)
+119774, #HIGH, Security Updates for Internet Explorer (December 2018 OOB)
+121023, #HIGH, Security Updates for Internet Explorer (January 2019)
+122131, #HIGH, Security Updates for Internet Explorer (February 2019)
+122789, #HIGH, Security Updates for Internet Explorer (March 2019)
+122317, #MEDIUM, Security Updates for Microsoft Office Viewers And Compatibility Products (February 2019)
+111692, #HIGH, KB4343909: Windows 10 Version 1803 and Windows Server Version 1803 August 2018 Security Update (Foreshadow)
+119463, #CRITICAL, KB4471331: Security update for Adobe Flash Player (December 2018)
+119587, #CRITICAL, KB4471319: Windows Server 2008 December 2018 Security Update
+119772, #HIGH, KB4483234: Windows 10 Version 1803 and Windows Server Version 1803 December 2018 OOB Security Update
+119095, #CRITICAL, KB4477029: Security update for Adobe Flash Player (November 2018)
+100785, #CRITICAL, Microsoft Security Advisory 4025685: Windows Vista (June 2017)
+118920, #CRITICAL, KB4467700: Windows Server 2008 November 2018 Security Update
+118921, #HIGH, Security Updates for Microsoft Excel Products (November 2018)
+118923, #HIGH, Security Updates for Microsoft Office Products (November 2018)
+118928, #HIGH, Security Updates for Outlook (November 2018)
+118930, #HIGH, Security Updates for Microsoft Word Products (November 2018)
+119592, #HIGH, Security Updates for Microsoft Excel Products (December 2018)
+119595, #HIGH, Security Updates for Microsoft Office Products (December 2018)
+119598, #HIGH, Security Updates for Outlook (December 2018)
+119599, #HIGH, Security Updates for Microsoft PowerPoint Products (December 2018)
+121015, #HIGH, KB4480966: Windows 10 Version 1803 and Windows Server Version 1803 January 2019 Security Update
+121016, #HIGH, KB4480957: Windows Server 2008 January 2019 Security Update
+122121, #HIGH, KB4487017: Windows 10 Version 1803 and Windows Server Version 1803 February 2019 Security Update
+122123, #HIGH, KB4487019: Windows Server 2008 February 2019 Security Update
+122132, #HIGH, Security Updates for Microsoft Office Products (February 2019)
+122779, #HIGH, KB4489868: Windows 10 Version 1803 and Windows Server Version 1803 March 2019 Security Update
+122783, #HIGH, KB4489876: Windows Server 2008 March 2019 Security Update
+104045, #HIGH, KB4020535: Security Update for the Scripting Engine Memory Corruption Vulnerability (May 2017)
+110989, #HIGH, Security Updates for Microsoft Access Products (July 2018)
+117458, #HIGH, Security Updates for Microsoft Office Products (September 2018)
+118005, #HIGH, KB4463104: Windows Server 2008 October 2018 Security Update
+122974, #MEDIUM, Security Updates for Windows 10 / Windows Server 2019 (February 2019) (Spectre) (Meltdown) (Foreshadow)
+122975, #MEDIUM, Security Updates for Windows 10 / Windows Server 2016 / Windows Server 2019 (March 2019) (Spectre) (Meltdown) (Foreshadow)
+119583, #CRITICAL, KB4471322: Windows 8.1 and Windows Server 2012 R2 December 2018 Security Update
+110484, #HIGH, KB4284878: Windows 8.1 and Windows Server 2012 R2 June 2018 Security Update
+110981, #HIGH, KB4338824: Windows 8.1 and Windows Server 2012 R2 July 2018 Security Update
+118002, #HIGH, KB4462941: Windows 8.1 and Windows Server 2012 R2 October 2018 Security Update
+118918, #CRITICAL, KB4467703: Windows 8.1 and Windows Server 2012 R2 November 2018 Security Update
+121014, #HIGH, KB4480964: Windows 8.1 and Windows Server 2012 R2 January 2019 Security Update
+122120, #HIGH, KB4487028: Windows 8.1 and Windows Server 2012 R2 February 2019 Security Update
+122784, #HIGH, KB4489883: Windows 8.1 and Windows Server 2012 R2 March 2019 Security Update
+123942, #HIGH, KB4493464: Windows 10 Version 1803 and Windows Server Version 1803 April 2019 Security Update
+123945, #HIGH, KB4493448: Windows 7 and Windows Server 2008 R2 April 2019 Security Update
+123949, #HIGH, Security Updates for Microsoft Excel Products (April 2019)
+123952, #HIGH, Security Updates for Microsoft Office Products (April 2019)
+118012, #HIGH, Security Updates for Microsoft Office Viewer Products / Office Compatibility Products (October 2018)
+121025, #HIGH, Security Updates for Microsoft Office Viewer Products (January 2019)
+123940, #HIGH, KB4493467: Windows 8.1 and Windows Server 2012 R2 April 2019 Security Update
+123950, #CRITICAL, KB4493478: Security update for Adobe Flash Player (April 2019)
+123951, #HIGH, Security Updates for Internet Explorer (April 2019)
+125313, #CRITICAL, Microsoft RDP RCE (CVE-2019-0708) (BlueKeep) (uncredentialed check)
+119586, #CRITICAL, KB4471324: Windows 10 Version 1803 and Windows Server Version 1803 December 2018 Security Update
+122819, #CRITICAL, KB4467702: Windows 10 Version 1803 and Windows Server Version 1803 November 2018 Security Update
+124117, #CRITICAL, Microsoft Windows Version 1709 Unsupported Version Detection (deprecated)
+125073, #CRITICAL, Microsoft Security Advisory 4500331: Guidance for older platforms (XP / 2003) (BlueKeep)
+125822, #HIGH, KB4503286: Windows 10 Version 1803 June 2019 Security Update
+125064, #HIGH, KB4499167: Windows 10 Version 1803 and Windows Server Version 1803 May 2019 Security Update (MDSUM/RIDL) (MFBDS/RIDL/ZombieLoad) (MLPDS/RIDL) (MSBDS/Fallout)
+125820, #HIGH, KB4503284: Windows 10 Version 1709 June 2019 Security Update
+117999, #HIGH, KB4462919: Windows 10 Version 1803 and Windows Server Version 1803 October 2018 Security Update
+125818, #HIGH, KB4503290: Windows 8.1 and Windows Server 2012 R2 June 2019 Security Update
+110983, #HIGH, KB4338819: Windows 10 Version 1803 and Windows Server Version 1803 July 2018 Security Update
+122119, #HIGH, KB4486996: Windows 10 Version 1709 and Windows Server Version 1709 February 2019 Security Update
+122786, #HIGH, KB4489886: Windows 10 Version 1709 and Windows Server Version 1709 March 2019 Security Update
+123939, #HIGH, KB4493441: Windows 10 Version 1709 and Windows Server Version 1709 April 2019 Security Update
+125828, #HIGH, Security Updates for Internet Explorer (June 2019)
+125066, #HIGH, KB4499179: Windows 10 Version 1709 and Windows Server Version 1709 May 2019 Security Update (MDSUM/RIDL) (MFBDS/RIDL/ZombieLoad) (MLPDS/RIDL) (MSBDS/Fallout)
+125069, #HIGH, Security Updates for Internet Explorer (May 2019)
+125824, #HIGH, KB4503269: Windows 7 and Windows Server 2008 R2 June 2019 Security Update
+125061, #HIGH, KB4499165: Windows 8.1 and Windows Server 2012 R2 May 2019 Security Update (MDSUM/RIDL) (MFBDS/RIDL/ZombieLoad) (MLPDS/RIDL) (MSBDS/Fallout)
+109607, #HIGH, KB4103715: Windows 8.1 and Windows Server 2012 R2 May 2018 Security Update
+125063, #CRITICAL, KB4499175: Windows 7 and Windows Server 2008 R2 May 2019 Security Update (MDSUM/RIDL) (MFBDS/RIDL/ZombieLoad) (MLPDS/RIDL) (MSBDS/Fallout) (BlueKeep)
+125817, #HIGH, KB4503287: Windows Server 2008 June 2019 Security Update
+125816, #HIGH, KB4503267: Windows 10 Version 1607 and Windows Server 2016 June 2019 Security Update
+125058, #HIGH, KB4494440: Windows 10 Version 1607 and Windows Server 2016 May 2019 Security Update (MDSUM/RIDL) (MFBDS/RIDL/ZombieLoad) (MLPDS/RIDL) (MSBDS/Fallout)
+112116, #MEDIUM, Security Updates for Windows 10 / Windows Server 2016 (August 2018) (Spectre) (Meltdown) (Foreshadow)
+127843, #CRITICAL, KB4512489: Windows 8.1 and Windows Server 2012 R2 August 2019 Security Update
+127846, #CRITICAL, KB4512486: Windows 7 and Windows Server 2008 R2 August 2019 Security Update
+127850, #CRITICAL, KB4512517: Windows 10 Version 1607 and Windows Server 2016 August 2019 Security Update
+126600, #MEDIUM, Security Updates for Microsoft .NET Framework (July 2019)
+126570, #HIGH, KB4507457: Windows 8.1 and Windows Server 2012 R2 July 2019 Security Update (SWAPGS)
+126571, #HIGH, KB4507456: Windows 7 and Windows Server 2008 R2 July 2019 Security Update (SWAPGS)
+126582, #HIGH, Security Updates for Internet Explorer (July 2019)
+108965, #HIGH, KB4093115: Windows 8.1 and Windows Server 2012 R2 April 2018 Security Update
+122785, #HIGH, KB4489882: Windows 10 Version 1607 and Windows Server 2016 March 2019 Security Update
+123943, #HIGH, KB4493470: Windows 10 Version 1607 and Windows Server 2016 April 2019 Security Update
+126577, #HIGH, KB4507460: Windows 10 Version 1607 and Windows Server 2016 July 2019 Security Update (SWAPGS)
+125074, #MEDIUM, Security Updates for Microsoft .NET Framework (May 2019)
+86818, #MEDIUM, MS KB3108638: Update for Windows Hyper-V to Address CPU Weakness
+86830, #MEDIUM, MS15-120: Security Update for IPSec to Address Denial of Service (3102939)
+88652, #MEDIUM, MS16-020: Security Update for Active Directory Federation Services to Address Denial of Service (3134222)
+91016, #LOW, MS16-067: Security Update for Volume Manager Driver (3155784)
+91045, #MEDIUM, MS KB3155527: Update to Cipher Suites for FalseStart
+93474, #MEDIUM, MS16-115: Security Update for Microsoft Windows PDF Library (3188733)
+63643, #MEDIUM, MS13-006: Vulnerability in Microsoft Windows Could Allow Security Feature Bypass (2785220) (uncredentialed check)
+99289, #MEDIUM, KB4017094: Security Update for the libjpeg Information Disclosure Vulnerability for Microsoft Silverlight 5 (April 2017)
+127852, #HIGH, Security Updates for Internet Explorer (August 2019)
+111693, #MEDIUM, Security Updates for Microsoft .NET Framework (August 2018)
+80495, #LOW, MS15-006: Vulnerability in Windows Error Reporting Could Allow Security Feature Bypass (3004365)
+82778, #LOW, MS15-042: Vulnerability in Windows Hyper-V Could Allow Denial of Service (3047234)
+85848, #LOW, MS15-105: Vulnerability in Windows Hyper-V Could Allow Security Feature Bypass (3091287)
+94013, #MEDIUM, MS16-124: Security Update for Windows Registry (3193227)
+95770, #LOW, MS16-153: Security Update for Common Log File System Driver (3207328)
+128647, #HIGH, Security Updates for Internet Explorer (September 2019)
+127910, #MEDIUM, Microsoft Defender Elevation of Privilege Vulnerability (CVE-2019-1161)
+128637, #HIGH, KB4516044: Windows 10 Version 1607 and Windows Server 2016 September 2019 Security Update
+128640, #HIGH, KB4516033: Windows 7 and Windows Server 2008 R2 September 2019 Security Update
+130909, #HIGH, KB4525250: Windows 8.1 and Windows Server 2012 R2 November 2019 Security Update
+130912, #HIGH, Security Updates for Internet Explorer (November 2019)
+130906, #HIGH, KB4525236: Windows 10 Version 1607 and Windows Server 2016 November 2019 Security Update
+132862, #CRITICAL, KB4534293: Windows 10 Version 1803 January 2020 Security Update
+132863, #CRITICAL, KB4534309: Windows 8.1 and Windows Server 2012 R2 January 2020 Security Update
+127845, #CRITICAL, KB4512501: Windows 10 Version 1803 August 2019 Security Update
+129166, #HIGH, Security Update for Internet Explorer (CVE-2019-1367)
+129718, #HIGH, KB4520003: Windows 7 and Windows Server 2008 R2 October 2019 Security Update
+129728, #HIGH, Security Updates for Internet Explorer (October 2019)
+130905, #HIGH, KB4525233: Windows 7 and Windows Server 2008 R2 November 2019 Security Update
+131934, #HIGH, KB4530692: Windows 7 and Windows Server 2008 R2 December 2019 Security Update
+131936, #HIGH, Security Updates for Internet Explorer (December 2019)
+132868, #HIGH, Security Updates for Internet Explorer (January 2020)
+126569, #HIGH, KB4507435: Windows 10 Version 1803 July 2019 Security Update (SWAPGS)
+128639, #HIGH, KB4516058: Windows 10 Version 1803 September 2019 Security Update
+133619, #HIGH, Security Updates for Internet Explorer (February 2020)
+130907, #HIGH, KB4525237: Windows 10 Version 1803 November 2019 Security Update
+131930, #HIGH, KB4530730: Windows 8.1 and Windows Server 2012 R2 December 2019 Security Update
+131933, #HIGH, KB4530717: Windows 10 Version 1803 December 2019 Security Update
+133610, #HIGH, KB4537762: Windows 10 Version 1803 February 2020 Security Update
+133615, #HIGH, KB4537803: Windows 8.1 and Windows Server 2012 R2 February 2020 Security Update
+132866, #CRITICAL, KB4534314: Windows 7 and Windows Server 2008 R2 January 2020 Security Update
+132999, #CRITICAL, Security Updates for Microsoft .NET Framework (January 2020)
+129724, #HIGH, KB4520008: Windows 10 Version 1803 October 2019 Security Update
+117413, #CRITICAL, KB4457131: Windows 10 Version 1607 and Windows Server 2016 September 2018 Security Update
+118916, #CRITICAL, KB4467691: Windows 10 Version 1607 and Windows Server 2016 November 2018 Security Update
+119584, #CRITICAL, KB4471321: Windows 10 Version 1607 and Windows Server 2016 December 2018 Security Update
+132858, #CRITICAL, KB4534271: Windows 10 Version 1607 and Windows Server 2016 January 2020 Security Update
+134369, #CRITICAL, KB4540670: Windows 10 Version 1607 and Windows Server 2016 March 2020 Security Update
+122615, #CRITICAL, Microsoft Windows 7 / Server 2008 R2 Unsupported Version Detection (deprecated)
+125060, #CRITICAL, KB4499180: Windows Server 2008 and Windows Vista SP2 May 2019 Security Update (BlueKeep)
+132864, #CRITICAL, KB4534312: Windows Server 2008 January 2020 Security Update
+117997, #HIGH, KB4462917: Windows 10 Version 1607 and Windows Server 2016 October 2018 Security Update
+119769, #HIGH, KB4483229: Windows 10 Version 1607 and Windows Server 2016 December 2018 OOB Security Update
+121012, #HIGH, KB4480961: Windows 10 Version 1607 and Windows Server 2016 January 2019 Security Update
+122126, #HIGH, KB4487026: Windows 10 Version 1607 and Windows Server 2016 February 2019 Security Update
+129719, #HIGH, KB4519998: Windows 10 Version 1607 and Windows Server 2016 October 2019 Security Update
+131927, #HIGH, KB4530689: Windows 10 Version 1607 and Windows Server 2016 December 2019 Security Update
+133611, #HIGH, KB4537764: Windows 10 Version 1607 and Windows Server 2016 February 2020 Security Update
+123944, #HIGH, KB4493458: Windows Server 2008 April 2019 Security Update
+126573, #HIGH, KB4507461: Windows Server 2008 July 2019 Security Update (SWAPGS)
+127842, #HIGH, KB4512491: Windows Server 2008 August 2019 Security Update
+128636, #HIGH, KB4516051: Windows Server 2008 September 2019 Security Update
+129720, #HIGH, KB4520009: Windows Server 2008 October 2019 Security Update
+130904, #HIGH, KB4525239: Windows Server 2008 November 2019 Security Update
+131929, #HIGH, KB4530719: Windows Server 2008 December 2019 Security Update
+137265, #CRITICAL, KB4561600: Security update for Adobe Flash Player (June 2020)
+128646, #CRITICAL, KB4516115: Security update for Adobe Flash Player (September 2019)
+134372, #CRITICAL, KB4540689: Windows 10 Version 1803 March 2020 Security Update
+139498, #HIGH, Security Updates for Internet Explorer (August 2020)
+138467, #HIGH, Security Updates for Internet Explorer (July 2020)
+136512, #HIGH, Security Updates for Internet Explorer (May 2020)
+137266, #HIGH, Security Updates for Internet Explorer (June 2020)
+134864, #HIGH, KB4537813: Windows 7 and Windows Server 2008 R2 February 2020 Security Update
+134865, #HIGH, KB4541500: Windows 7 and Windows Server 2008 R2 March 2020 Security Update
+135472, #HIGH, KB4550965: Windows 7 and Windows Server 2008 R2 April 2020 Security Update
+136507, #HIGH, KB4556843: Windows 7 and Windows Server 2008 R2 May 2020 Security Update
+137260, #HIGH, KB4561669: Windows 7 and Windows Server 2008 R2 June 2020 Security Update
+138460, #HIGH, KB4565539: Windows 7 and Windows Server 2008 R2 July 2020 Security Update
+135466, #HIGH, KB4550922: Windows 10 Version 1803 April 2020 Security Update
+136503, #HIGH, KB4556807: Windows 10 Version 1803 May 2020 Security Update
+137259, #HIGH, KB4561621: Windows 10 Version 1803 June 2020 Security Update
+138455, #HIGH, KB4565489: Windows 10 Version 1803 July 2020 Security Update
+138463, #HIGH, KB4565540: Windows 8.1 and Windows Server 2012 R2 July 2020 Security Update
+136509, #HIGH, KB4556853: Windows 8.1 and Windows Server 2012 R2 May 2020 Security Update
+137255, #HIGH, KB4561602: Windows 10 Version 1709 June 2020 Security Update
+137262, #HIGH, KB4561673: Windows 8.1 and Windows Server 2012 R2 June 2020 Security Update
+138457, #HIGH, KB4565508: Windows 10 Version 1709 July 2020 Security Update
+134863, #HIGH, KB4537822: Windows Server 2008 February 2020 Security Update
+134866, #HIGH, KB4541504: Windows Server 2008 March 2020 Security Update
+135470, #HIGH, KB4550957: Windows Server 2008 April 2020 Security Update
+136510, #HIGH, KB4556854: Windows Server 2008 May 2020 Security Update
+137263, #HIGH, KB4561645: Windows Server 2008 June 2020 Security Update
+128642, #HIGH, KB4516064: Windows 8.1 and Windows Server 2012 R2 September 2019 Security Update
+129722, #HIGH, KB4519990: Windows 8.1 and Windows Server 2012 R2 October 2019 Security Update
+134374, #HIGH, KB4541505: Windows 8.1 and Windows Server 2012 R2 March 2020 Security Update
+134377, #HIGH, Security Updates for Internet Explorer (March 2020)
+135471, #HIGH, KB4550970: Windows 8.1 and Windows Server 2012 R2 April 2020 Security Update
+138461, #HIGH, KB4565529: Windows Server 2008 July 2020 Security Update
+133618, #HIGH, KB4537759: Security update for Adobe Flash Player (February 2020)
+135475, #HIGH, Security Updates for Internet Explorer (April 2020)
+139491, #HIGH, KB4571719: Windows 7 and Windows Server 2008 R2 August 2020 Security Update
+140422, #HIGH, KB4577053: Windows 7 and Windows Server 2008 R2 September 2020 Security Update
+134942, #CRITICAL, Microsoft Windows Type 1 Font Parsing Remote Code Execution Vulnerability (ADV200006)
+138600, #CRITICAL, Windows DNS Server RCE (CVE-2020-1350)
+134204, #MEDIUM, MS15-124: Cumulative Security Update for Internet Explorer (CVE-2015-6161) (3125869)
+134368, #CRITICAL, KB4538461: Windows 10 Version 1809 and Windows Server 2019 March 2020 Security Update
+132859, #CRITICAL, KB4534273: Windows 10 Version 1809 and Windows Server 2019 January 2020 Security Update
+137256, #HIGH, KB4561608: Windows 10 Version 1809 and Windows Server 2019 June 2020 Security Update
+138453, #HIGH, KB4558998: Windows 10 Version 1809 and Windows Server 2019 July 2020 Security Update
+139484, #HIGH, KB4565349: Windows 10 Version 1809 and Windows Server 2019 August 2020 Security Update
+140414, #HIGH, KB4570333: Windows 10 Version 1809 and Windows Server 2019 September 2020 Security Update
+135463, #HIGH, KB4549949: Windows 10 Version 1809 and Windows Server 2019 April 2020 Security Update
+136501, #HIGH, KB4551853: Windows 10 Version 1809 and Windows Server 2019 May 2020 Security Update
+133608, #HIGH, KB4532691: Windows 10 Version 1809 and Windows Server 2019 February 2020 Security Update
+129717, #HIGH, KB4519338: Windows 10 Version 1809 and Windows Server 2019 October 2019 Security Update
+130901, #HIGH, KB4523205: Windows 10 Version 1809 and Windows Server 2019 November 2019 Security Update
+131932, #HIGH, KB4530715: Windows 10 Version 1809 and Windows Server 2019 December 2019 Security Update
+142690, #CRITICAL, KB4586830: Windows 10 Version 1607 and Windows Server 2016 November 2020 Security Update
+142683, #CRITICAL, KB4586805: Windows 7 and Windows Server 2008 R2 November 2020 Security Update
+142680, #CRITICAL, KB4586786: Windows 10 Version 1903 and Windows 10 Version 1909 November 2020 Security Update
+141431, #HIGH, KB4580387: Windows 7 and Windows Server 2008 R2 October 2020 Security Update
+141427, #HIGH, KB4577671: Windows 10 Version 1903 and Windows 10 Version 1909 October 2020 Security Update
+141493, #HIGH, KB4580325: Security update for Adobe Flash Player (October 2020)
+142691, #HIGH, Security Updates for Internet Explorer (November 2020)
+147231, #CRITICAL, KB5000851: Windows 7 and Windows Server 2008 R2 March 2021 Security Update
+148465, #MEDIUM, KB5001347: Windows 10 version 1607 / Windows Server 2016 Security Update (Apr 2021)
+148466, #MEDIUM, KB5001335: Windows 7 and Windows Server 2008 R2 Security Update (Apr 2021)
+147222, #CRITICAL, KB5000803: Windows Security Update (March 2021)
+148482, #CRITICAL, KB5001633: Windows Server 2016 OOB Update (Mar 2021) (deprecated)
+147229, #CRITICAL, KB5000853: Windows 8.1 and Windows Server 2012 R2 March 2021 Security Update
+148477, #MEDIUM, KB5001382: Windows 8.1 and Windows Server 2012 R2 Security Update (Apr 2021)
+143572, #HIGH, KB4592503: Windows 7 and Windows Server 2008 R2 December 2020 Security Update
+144877, #HIGH, KB4598289: Windows 7 and Windows Server 2008 R2 January 2021 Security Update
+146342, #HIGH, KB4601363: Windows 7 and Windows Server 2008 R2 February 2021 Security Update
+146329, #HIGH, KB4601318: Windows 10 Version 1607 and Windows Server 2016 February 2021 Security Update
+144882, #HIGH, KB4598243: Windows 10 Version 1607 and Windows Server 2016 January 2021 Security Update
+148693, #MEDIUM, Microsoft Edge (Chromium) < 90.0.818.39 Multiple Vulnerabilities
+150370, #HIGH, KB5003637: Windows 10 version 2004 / Windows 10 version 20H2 / Windows 10 version 21H1 Security Update (June 2021)
+150369, #HIGH, KB5003635: Windows 10 version 1909 Security Update (June 2021)
+142686, #CRITICAL, KB4586823: Windows 8.1 and Windows Server 2012 R2 November 2020 Security Update
+150354, #HIGH, KB5003681: Windows 8.1 and Windows Server 2012 R2 Security Update (June 2021)
+150368, #HIGH, KB5003694: Windows 7 and Windows Server 2008 R2 Security Update (June 2021)
+139489, #HIGH, KB4571723: Windows 8.1 and Windows Server 2012 R2 August 2020 Security Update
+140424, #HIGH, KB4577071: Windows 8.1 and Windows Server 2012 R2 September 2020 Security Update
+141416, #HIGH, KB4580358: Windows 8.1 and Windows Server 2012 R2 October 2020 Security Update
+143560, #HIGH, KB4592495: Windows 8.1 and Windows Server 2012 R2 December 2020 Security Update
+144888, #HIGH, KB4598275: Windows 8.1 and Windows Server 2012 R2 January 2021 Security Update
+146341, #HIGH, KB4601349: Windows 8.1 and Windows Server 2012 R2 February 2021 Security Update
+148461, #HIGH, KB5001337: Windows 10 version 1909 / Windows Server 1909 Security Update (Apr 2021)
+149392, #HIGH, KB5003233: Windows 7 and Windows Server 2008 R2 Security Update (May 2021)
+150721, #MEDIUM, Microsoft Edge (Chromium) < 91.0.864.48 Multiple Vulnerabilities
+149386, #HIGH, Security Updates for Internet Explorer (May 2021)
+149383, #HIGH, KB5003169: Windows 10 version 1909 Security Update (May 2021)
+146326, #HIGH, KB4601315: Windows 10 Version 1909 February 2021 Security Update
+147220, #HIGH, KB5000808: Windows 10 Version 1909 March 2021 Security Update
+149398, #HIGH, KB5003173: Windows 10 version 2004 / Windows 10 version 20H2 Security Update (May 2021)
+136946, #MEDIUM, Windows 10 / Windows Server 2016 September 2017 Information Disclosure Vulnerability (CVE-2017-8529)
+151474, #HIGH, KB5004948: Windows 10 1607 and Windows Server 2016 OOB Security Update RCE (July 2021)
+151592, #HIGH, KB5004238: Windows 10 Version 1607 / Windows Server 2016 Security Update (July 2021)
+152434, #HIGH, KB5005043: Windows 10 Version 1607 and Windows Server 2016 Security Update (August 2021)
+150367, #HIGH, KB5003638: Windows 10 version 1607 / Windows Server 2016 Security Update (June 2021)
+149394, #HIGH, KB5003209: Windows 8.1 and Windows Server 2012 R2 Security Update (May 2021)
+151477, #HIGH, KB5004958: Windows Server 2012 R2 OOB Security Update RCE (July 2021)
+151598, #HIGH, KB5004298: Windows 8.1 and Windows Server 2012 R2 Security Update (July 2021)
+152433, #HIGH, KB5005106: Windows 8.1 and Windows Server 2012 R2 Security Update (August 2021)
+151597, #HIGH, Security Updates for Internet Explorer (July 2021)
+152587, #MEDIUM, Security Updates for Internet Explorer (June 2021)
+151476, #HIGH, KB5004951: Windows 7 and Windows Server 2008 R2 OOB Security Update RCE (July 2021)
+151611, #HIGH, KB5004307: Windows 7 and Windows Server 2008 R2 Security Update (July 2021)
+152436, #HIGH, KB5005089: Windows 7 and Windows Server 2008 R2 Security Update (August 2021)
+153379, #HIGH, KB5005615: Windows 7 and Windows Server 2008 R2 September 2021 Security Update
+154035, #HIGH, KB5006728: Windows 7 and Windows Server 2008 R2 Security Update (October 2021)
+144952, #CRITICAL, Microsoft Windows 10 Version 1903 Unsupported Version Detection (deprecated)
+154956, #CRITICAL, Microsoft Windows Server Version 1809 Unsupported Version Detection
+154986, #HIGH, KB5007186:  Windows 10 Version 2004 / Windows 10 Version 20H2 / Windows 10 Version 21H1 (November 2021)
+154993, #HIGH, KB5007206: Windows 10 Version 1809 and Windows Server 2019 Security Update (November 2021)
+154990, #HIGH, KB5007192: Windows 10 Version 1607 and Windows Server 2016 Security Update (November 2021)
+154996, #HIGH, KB5007255: Windows 8.1 and Windows Server 2012 R2 Security Update (November 2021)
+152435, #HIGH, KB5005030: Windows 10 Version 1809 and Windows Server 2019 Security Update (August 2021)
+153373, #HIGH, KB5005568: Windows 10 Version 1809 and Windows Server 2019 September 2021 Security Update
+154026, #HIGH, KB5006672: Windows 10 Version 1809 and Windows Server 2019 Security Update (October 2021)
+151588, #HIGH, KB5004244: Windows 10 version 1809 / Windows Server 2019 Security Update (July 2021)
+137258, #HIGH, KB4561616: Windows 10 Version 1607 and Windows Server 2016 June 2020 Security Update
+138458, #HIGH, KB4565511: Windows 10 Version 1607 and Windows Server 2016 July 2020 Security Update
+139488, #HIGH, KB4571694: Windows 10 Version 1607 and Windows Server 2016 August 2020 Security Update
+140417, #HIGH, KB4577015: Windows 10 Version 1607 and Windows Server 2016 September 2020 Security Update
+141434, #HIGH, KB4580346: Windows 10 Version 1607 and Windows Server 2016 October 2020 Security Update
+143569, #HIGH, KB4593226: Windows 10 Version 1607 and Windows Server 2016 December 2020 Security Update
+149390, #HIGH, KB5003197: Windows 10 1607 / Windows Server 2016 Security Update (May 2021)
+153377, #HIGH, KB5005573: Windows 10 Version 1607 and Windows Server 2016 September 2021 Security Update
+154034, #HIGH, KB5006669: Windows 10 Version 1607 and Windows Server 2016 Security Update (October 2021)
+154040, #HIGH, KB5006729: Windows 8.1 and Windows Server 2012 R2 Security Update (October 2021)
+151473, #HIGH, KB5004947: Windows 10 1809 and Windows Server 2019 OOB Security Update RCE (July 2021)
+154984, #HIGH, KB5007233: Windows 7 and Windows Server 2008 R2 Security Update (November 2021)
+140428, #MEDIUM, Security Updates for Internet Explorer (September 2020)
