@@ -1,0 +1,53 @@
+# Root cause "Vendor Support" (RootCauses post-processor).
+#
+# One plugin ID per line, optionally followed by a comma and a comment.
+# Negative IDs are risu rollup findings. Blank lines and lines starting
+# with # are ignored. A plugin ID may appear in only one root cause file.
+
+33850,
+34460,
+73182,
+47709,
+56710,
+48762,
+62758,
+72704,
+48761,
+26928,
+12217,
+35291,
+42873,
+42880,
+62974,
+20007,
+22313,
+56210,
+56211,
+58134,
+64784,
+55786,
+65642,
+19699,
+57859,
+56998,
+73598,
+84729,
+58991,
+69552,
+56212,
+11057,
+21725,
+97994,
+78555, # OpenSSL Unsupported -
+56997, # VMware ESX / ESXi Unsupported Version Detection -
+108797, # Unsupported Windows OS (remote)
+192782, # Microsoft Windows Server 2008 SEoL
+192813, # Microsoft Windows Server 2012 SEoL
+201420, # Debian Linux SEoL (8.x)
+73756, # Microsoft SQL Server Unsupported Version Detection
+172179, # Microsoft .NET Core SEoL -
+171347, #Apache HTTP Server SEoL (<= 1.3.x)
+157288, #TLS Version 1.1 Deprecated Protocol
+44135, #Web Server Generic Cookie Injection
+201408, #Canonical Ubuntu Linux SEoL (14.04.x)
+201456, #Canonical Ubuntu Linux SEoL (18.04.x)

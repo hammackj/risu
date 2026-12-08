@@ -37,6 +37,7 @@ rake release:publish   # verify gem against checksums, tag, push tag, gem push
 - **models/** — ActiveRecord models: `Host`, `Item`, `Plugin`, `Reference`, `Report`, `Policy`, etc. Models contain significant query/analysis logic (especially `Item` and `Plugin`)
 - **parsers/nessus/** — SAX-based XML parser (`NessusDocument`, `NessusSaxListener`) for memory-efficient parsing of large scan files
 - **parsers/nessus/postprocess/** — 30+ postprocessors that normalize parsed data (software detection, OS matching). Loaded dynamically via `PostProcessManager`
+- **catalogs.rb** + **data/catalogs/** — Large plugin ID lists kept as text files (one ID per line, `#` comments): the Windows patch rollup's IDs in `windows_patches/` (read in the order of `Catalogs::WindowsPatches::SHARDS`) and the root-cause mapping in `root_causes/` (one file per cause, listed in `Catalogs::RootCauses::FILES`). To update a catalog, edit its file; a new file must also be added to the manifest. `MicrosoftWindowsPatches` and `RootCauses` read them, so their classes stay small
 - **templates/** — 30+ Prawn-based PDF report templates. Loaded dynamically via `TemplateManager`. Custom templates can be added to `~/risu/templates/`
 - **renderers/** — Output handlers: `PDFRenderer` (Prawn), `CSVRenderer`, `NilRenderer`
 - **base/schema.rb** — Database schema definitions (migrations)

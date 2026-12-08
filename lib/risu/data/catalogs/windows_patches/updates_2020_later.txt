@@ -1,0 +1,95 @@
+# Microsoft Windows patch rollup (MicrosoftWindowsPatches): Monthly KB updates and other Windows fixes from 2020 on.
+#
+# One Nessus plugin ID per line, optionally followed by a comma and a
+# comment (by convention "#SEVERITY, plugin name"). Blank lines and lines
+# starting with # are ignored. Shards are read in the order listed in
+# Risu::Catalogs::WindowsPatches::SHARDS.
+
+151488, #HIGH, Windows PrintNightmare Registry Exposure CVE-2021-34527 OOB Security Update RCE (July 2021)
+156063, #HIGH, KB5008207: Windows 10 Version 1607 and Windows Server 2016 Security Update (December 2021)
+139490, #HIGH, KB4571709: Windows 10 Version 1803 August 2020 Security Update
+140418, #HIGH, KB4577032: Windows 10 Version 1803 September 2020 Security Update
+141422, #HIGH, KB4580330: Windows 10 Version 1803 October 2020 Security Update
+142682, #HIGH, KB4586785: Windows 10 Version 1803 November 2020 Security Update
+143571, #HIGH, KB4592446: Windows 10 Version 1803 December 2020 Security Update
+144880, #HIGH, KB4598245: Windows 10 Version 1803 January 2021 Security Update
+146339, #HIGH, KB4601354: Windows 10 Version 1803 February 2021 Security Update
+147224, #HIGH, KB5000809: Windows 10 Version 1803 March 2021 Security Update
+148468, #HIGH, KB5001339: Windows 10 version 1803 Security Update (April 2021)
+149391, #HIGH, KB5003174: Windows 10 version 1803 Security Update (May 2021)
+
+153382, #MEDIUM, Microsoft Windows MPEG-2 Video Extension RCE (September 2021)
+158708, #MEDIUM, Microsoft Windows HEIF Image Extensions RCE (March 2022)
+161921, #CRITICAL, Microsoft Windows 10 Version 20H2 Unsupported Version Detection (deprecated)
+162196, #CRITICAL, KB5014702: Windows 10 Version 1607 and Windows Server 2016 Security Update (June 2022)
+163052, #HIGH, KB5015808: Windows 10 Version 1607 and Windows Server 2016 Security Update (July 2022)
+147223, #CRITICAL, KB5000822: Windows 10 Version 1809 and Windows Server 2019 March 2021 Security Update
+156619, #CRITICAL, KB5009546: Windows 10 Version 1607 and Windows Server 2016 Security Update (January 2022)
+156621, #CRITICAL, KB5009557: Windows 10 Version 1809 and Windows Server 2019 Security Update (January 2022)
+159675, #CRITICAL, KB5012647: Windows 10 version 1809 / Windows Server 2019 Security Update (April 2022)
+159677, #CRITICAL, KB5012596: Windows 10 version 1607 / Windows Server 2016 Security Update (April 2022)
+162197, #CRITICAL, KB5014692: Windows 10 version 1809 / Windows Server 2019 Security Update (June 2022)
+166025, #CRITICAL, KB5018419: Windows 10 version 1809 / Windows Server 2019 Security Update (October 2022)
+166039, #CRITICAL, KB5018411: Windows 10 Version 1607 and Windows Server 2016 Security Update (October 2022)
+143561, #HIGH, KB4592440: Windows 10 Version 1809 and Windows Server 2019 December 2020 Security Update
+144887, #HIGH, KB4598230: Windows 10 Version 1809 and Windows Server 2019 January 2021 Security Update
+146337, #HIGH, KB4601345: Windows 10 Version 1809 and Windows Server 2019 February 2021 Security Update
+148473, #HIGH, KB5001342: Windows 10 version 1809 / Windows Server 2019 Security Update (Apr 2021)
+149382, #HIGH, KB5003171: Windows 10 version 1809 / Windows Server 2019 Security Update (May 2021)
+150374, #HIGH, KB5003646: Windows 10 version 1809 / Windows Server 2019 Security Update (June 2021)
+156071, #HIGH, KB5008218: Windows 10 version 1809 / Windows Server 2019 Security Update (December 2021)
+157432, #HIGH, KB5010351: Windows 10 version 1809 / Windows Server 2019 Security Update (February 2022)
+157436, #HIGH, KB5010359: Windows 10 Version 1607 and Windows Server 2016 Security Update (February 2022)
+158704, #HIGH, KB5011495: Windows 10 Version 1607 and Windows Server 2016 Security Update (March 2022)
+158712, #HIGH, KB5011503: Windows 10 version 1809 / Windows Server 2019 Security Update (March 2022)
+160928, #HIGH, KB5013941: Windows 10 version 1809 / Windows Server 2019 Security Update (May 2022)
+160934, #HIGH, KB5013952: Windows 10 Version 1607 and Windows Server 2016 Security Update (May 2022)
+163046, #HIGH, KB5015811: Windows 10 version 1809 / Windows Server 2019 Security Update (July 2022)
+163940, #CRITICAL, KB5016622: Windows 10 Version 1607 and Windows Server 2016 Security Update (August 2022)
+163946, #CRITICAL, KB5016623: Windows 10 version 1809 / Windows Server 2019 Security Update (August 2022)
+164996, #CRITICAL, KB5017305: Windows 10 Version 1607 and Windows Server 2016 Security Update (September 2022)
+164997, #CRITICAL, KB5017315: Windows 10 version 1809 / Windows Server 2019 Security Update (September 2022)
+166034, #CRITICAL, KB5018410: Windows 10 Version 20H2 / 21H1 / 21H2 Security Update (October 2022)
+153375, #HIGH, KB5005627: Windows 8.1 and Windows Server 2012 R2 September 2021 Security Update
+166030, #CRITICAL, KB5018476: Windows 8.1 and Windows Server 2012 R2 Security Update (October 2022)
+159682, #CRITICAL, KB5012670: Windows 8.1 and Windows Server 2012 R2 Security Update (April 2022)
+167112, #CRITICAL, KB5019966: Windows 10 version 1809 / Windows Server 2019 Security Update (November 2022)
+167115, #CRITICAL, KB5019959: Windows 10 Version 20H2 / 21H1 / 21H2 / 22H2 Security Update (November 2022)
+167109, #CRITICAL, KB5020010: Windows 8.1 and Windows Server 2012 R2 Security Update (November 2022)
+167111, #CRITICAL, KB5019964: Windows 10 Version 1607 and Windows Server 2016 Security Update (November 2022)
+159672, #CRITICAL, KB5012649: Windows 7 and Windows Server 2008 R2 Security Update (April 2022)
+163952, #CRITICAL, KB5016679: Windows 7 and Windows Server 2008 R2 Security Update (August 2022)
+169779, #CRITICAL, KB5022289: Windows 10 Version 1607 and Windows Server 2016 Security Update (January 2023)
+169781, #CRITICAL, KB5022339: Windows Server 2008 R2 Security Update (January 2023)
+169788, #CRITICAL, KB5022286: Windows 10 version 1809 / Windows Server 2019 Security Update (January 2023)
+156069, #HIGH, KB5008282: Windows 7 and Windows Server 2008 R2 Security Update (December 2021)
+156627, #HIGH, KB5009621: Windows 7 and Windows Server 2008 R2 Security Update (January 2022)
+157427, #HIGH, KB5010422: Windows 7 and Windows Server 2008 R2 Security Update (February 2022)
+158718, #HIGH, KB5011529: Windows 7 and Windows Server 2008 R2 (March 2022) Security Update
+160937, #HIGH, KB5013999: Windows 7 and Windows Server 2008 R2 Security Update (May 2022)
+162191, #HIGH, KB5014742: Windows 7 and Windows Server 2008 R2 Security Update (June 2022)
+163050, #HIGH, KB5015862: Windows 7 and Windows Server 2008 R2 Security Update (July 2022)
+168693, #HIGH, KB5021237: Windows 10 version 1809 / Windows Server 2019 Security Update (December 2022)
+147228, #MEDIUM, Security Updates for Internet Explorer (March 2021)
+152432, #MEDIUM, Security Updates for Internet Explorer (August 2021)
+153374, #MEDIUM, Security Updates for Internet Explorer (September 2021)
+154032, #MEDIUM, Security Updates for Internet Explorer (October 2021)
+171441, #CRITICAL, KB5022840: Windows 10 version 1809 / Windows Server 2019 Security Update (February 2023)
+171448, #CRITICAL, KB5022838: Windows 10 Version 1607 and Windows Server 2016 Security Update (February 2023)
+177247, #CRITICAL, KB5027222: Windows 10 version 1809 / Windows Server 2019 Security Update (June 2023)
+177246, #CRITICAL, KB5027219: Windows 10 Version 1607 and Windows Server 2016 Security Update (June 2023)
+178156, #CRITICAL, KB5028223: Windows Server 2012 R2 Security Update (July 2023)
+178159, #CRITICAL, KB5028166: Windows 10 Version 21H2 / Windows 10 Version 22H2 Security Update (July 2023)
+178150, #CRITICAL, KB5028168: Windows 10 version 1809 / Windows Server 2019 Security Update (July 2023)
+176328, #HIGH, Windows Kerberos Elevation of Privilege Vulnerability (CVE-2022-37967) (November 2022)
+182865, #CRITICAL, KB5031361: Windows 10 version 1809 / Windows Server 2019 Security Update (October 2023)
+182854, #CRITICAL, KB5031356: Windows 10 Version 21H2 / Windows 10 Version 22H2 Security Update (October 2023)
+175373, #CRITICAL, Microsoft Message Queuing RCE (CVE-2023-21554
+200349, #CRITICAL, KB5039217: Windows 10 version 1809 / Windows Server 2019 Security Update (June 2024)
+200351, #CRITICAL, KB5039214: Windows 10 Version 1607 / Windows Server 2016 Security Update (June 2024)
+206973, #HIGH, Microsoft Power Automate For Desktop Remote Code Execution (CVE-2024-43479)
+161691, #HIGH, The Microsoft Windows Support Diagnostic Tool (MSDT) RCE Workaround Detection (CVE-2022-30190)
+210860, #CRITICAL, KB5046615: Windows 10 version 1809 / Windows Server 2019 Security Update (November 2024)
+210850, #CRITICAL, KB5046612: Windows 10 Version 1607 / Windows Server 2016 Security Update (November 2024)
+169783, #MEDIUM, Security Updates for Windows Malicious Software Removal Tool (January 2023)
+152102, #HIGH, Microsoft Windows EFSRPC NTLM Reflection Elevation of Privilege (PetitPotam) (Remote)

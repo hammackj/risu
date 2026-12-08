@@ -1,0 +1,114 @@
+# Root cause "Configuration" (RootCauses post-processor).
+#
+# One plugin ID per line, optionally followed by a comma and a comment.
+# Negative IDs are risu rollup findings. Blank lines and lines starting
+# with # are ignored. A plugin ID may appear in only one root cause file.
+
+121007, #SSH Known Hard Coded Private Keys
+10061, #Echo Service Detection
+60108, #SSL Certificate Chain Contains Weak RSA Keys
+10068, #Finger Service Remote Information Disclosure
+10072, #Finger .@host Unused Account Disclosure
+10891, #X Display Manager Control Protocol (XDMCP) Detection
+11058, #RPC rusers Remote Information Disclosure
+62694, #Internet Key Exchange (IKE) Aggressive Mode with Pre-Shared Key
+78655, #OpenSSH SSHFP Record Verification Weakness
+87733, #AMQP Cleartext Authentication
+88098, #Apache Server ETag Header Information Disclosure
+153953, #SSH Weak Key Exchange Algorithms Enabled
+10407, #X Server Detection
+81777, #MongoDB Service Without Authentication Detection
+132101, #Windows Speculative Execution Configuration Check
+123459, #Untrusted Microsoft Office Macro Execution Enabled
+302873, #Windows Speculative Execution Configuration Check - Intel BHI (CVE-2022-0001)
+10198, #Quote of the Day (QOTD) Service Detection
+10704, #Apache Multiviews Arbitrary Directory Listing
+76474, #SNMP 'GETBULK' Reflection DDoS
+10663, #DHCP Server Detection
+49071,
+19948,
+41028,
+57582,
+45411,
+57608,
+18405,
+57690,
+58453,
+15901,
+26920,
+26919,
+51368,
+63155,
+65057,
+51192,
+63478,
+10079,
+42411,
+26925,
+66174,
+10862,
+10264,
+10297,
+57640,
+71783,
+11213,
+57792,
+74442,
+11457,
+65821,
+30218,
+26194,
+70658,
+71049,
+10547,
+31705,
+34324,
+54582,
+69551,
+50504,
+10205,
+32315,
+43160,
+65950,
+42263,
+34850,
+50686,
+66848,
+47831,
+12085,
+25289,
+10056,
+10188,
+10660,
+11411,
+10722,
+10595,
+11714,
+10203,
+29224,
+24745,
+11245,
+76073,
+10907,
+73920,
+10081,
+10412,
+78479,
+81606,
+70395,
+51369,
+51418,
+10166,
+11454,
+10305,
+39364,
+83738,
+83875,
+42256,
+15984,
+66349,
+10483,
+59275,
+35453,
+90317,
+121008, #SSL / TLS Certificate Known Hard Coded Private Keys -
